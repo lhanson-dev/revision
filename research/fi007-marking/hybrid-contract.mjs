@@ -9,7 +9,7 @@ export function checkCandidate(pack,answer,result){
  if(!Array.isArray(result.findings)||result.findings.length!==pack.criteria.length)return hold("missing criterion findings");
  const seen=new Set();
  for(const f of result.findings){
-  if(!pack.criteria.some(c=>c.id===f.id)||seen.has(f.id)||!["demonstrated","partial","not_demonstrated","uncertain"].includes(f.status))return hold("invalid criterion identity or state");
+  if(!f||!pack.criteria.some(c=>c.id===f.id)||seen.has(f.id)||!["demonstrated","partial","not_demonstrated","uncertain"].includes(f.status))return hold("invalid criterion identity or state");
   seen.add(f.id);
   if(typeof f.reason!=="string"||!f.reason.trim()||!Array.isArray(f.quotes)||f.quotes.length>4)return hold("invalid criterion evidence");
   if((f.status==="demonstrated"||f.status==="partial")&&!f.quotes.length)return hold("positive judgement lacks supporting words");
