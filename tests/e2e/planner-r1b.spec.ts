@@ -91,13 +91,13 @@ for (const [surface, hash] of [
     else if (surface === 'Plan') await page.getByRole('button', { name: /^Up next/ }).click()
     else await page.getByRole('button', { name: 'Start Finance', exact: true }).click()
 
-    const activity = page.locator('.home-focused-activity')
+    const activity = page.locator('.practice-activity')
     await expect(activity).toContainText('1 of 5')
     await expect(activity).toContainText('about 8 min')
     await expect(activity).toContainText('original 30-minute plan allocation is unchanged')
     for (let index = 1; index <= 5; index++) {
       await expect(activity).toContainText(`${index} of 5`)
-      await activity.locator('.home-focused-options button').first().click()
+      await activity.locator('.practice-question__options button').first().click()
       await activity.getByRole('button', { name: /^Check “/ }).click()
       if (index < 5) await activity.getByRole('button', { name: 'Next question' }).click()
     }
@@ -125,9 +125,9 @@ test('#647 cannot silently close a booked session when its completion save fails
   })
   await page.goto(appPath)
   await page.locator('.home-v3-hero').getByRole('button', { name: /^Start/ }).click()
-  const activity = page.locator('.home-focused-activity')
+  const activity = page.locator('.practice-activity')
   for (let index = 1; index <= 5; index++) {
-    await activity.locator('.home-focused-options button').first().click()
+    await activity.locator('.practice-question__options button').first().click()
     await activity.getByRole('button', { name: /^Check “/ }).click()
     if (index < 5) await activity.getByRole('button', { name: 'Next question' }).click()
   }
@@ -172,17 +172,17 @@ test('#647 published Psychology objective Practice offers several distinct quest
   await expect(hero).toContainText('Psychology')
   await expect(hero).toContainText('Social influence')
   await hero.getByRole('button', { name: /^Start .*practice question/ }).click()
-  const activity = page.locator('.home-focused-activity')
-  const descriptor = await activity.locator('.home-quick-check__progress').innerText()
+  const activity = page.locator('.practice-activity')
+  const descriptor = await activity.locator('.practice-progress__count').innerText()
   const questionCount = Number(descriptor.match(/1 of (\d+)/)?.[1])
   expect(questionCount).toBeGreaterThan(2)
   for (let number = 1; number <= 2; number++) {
     await expect(activity).toContainText(`${number} of ${questionCount}`)
-    await activity.locator('.home-focused-options button').first().click()
+    await activity.locator('.practice-question__options button').first().click()
     await activity.getByRole('button', { name: /^Check “/ }).click()
     if (number === 1) await activity.getByRole('button', { name: 'Next question' }).click()
   }
-  await expect(activity.getByRole('button', { name: 'Back to today’s plan' })).toHaveCount(0)
+  await expect(activity.getByRole('button', { name: 'Back to Practice' })).toHaveCount(0)
   expect(posted).toHaveLength(2)
   expect(new Set(posted.map(item => item.content_id)).size).toBe(2)
   for (const item of posted) {
@@ -204,17 +204,18 @@ test('#647 leaving an unfinished accepted session retains the booked task withou
   })
   await page.goto(appPath)
   await page.locator('.home-v3-hero').getByRole('button', { name: /^Start .*practice question/ }).click()
-  const activity = page.locator('.home-focused-activity')
-  await activity.locator('.home-focused-options button').first().click()
+  const activity = page.locator('.practice-activity')
+  await activity.locator('.practice-question__options button').first().click()
   await activity.getByRole('button', { name: /^Check “/ }).click()
   await expect(activity.getByRole('button', { name: 'Next question' })).toBeVisible()
-  await activity.getByRole('button', { name: 'Back to Home' }).click()
+  await activity.getByRole('button', { name: 'Back to practice', exact: true }).click()
+  await page.goto(appPath + '#/home')
   await page.reload()
   await expect(page.locator('.home-v3-hero')).toContainText('30 min booked')
   expect(sessions[0].status).toBe('planned')
   await page.locator('.home-v3-hero').getByRole('button', { name: /^Start .*practice question/ }).click()
   await expect(activity).toContainText('1 of 5') // true resume is not implemented
-  await expect(activity.getByRole('button', { name: 'Back to today’s plan' })).toHaveCount(0)
+  await expect(activity.getByRole('button', { name: 'Back to Practice' })).toHaveCount(0)
   expect(writes).toHaveLength(1)
 })
 
