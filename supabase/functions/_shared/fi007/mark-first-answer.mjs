@@ -38,7 +38,7 @@ function exactAttempt(row,actor,input,pack,now) {
 }
 function validInput(input) {
  return input && Object.keys(input).sort().join(',')==='attemptId,contentFingerprint,questionId,revision' &&
-  uuid.test(input.attemptId) && typeof input.questionId==='string' && hex.test(input.contentFingerprint) &&
+  typeof input.attemptId==='string' && uuid.test(input.attemptId) && typeof input.questionId==='string' && typeof input.contentFingerprint==='string' && hex.test(input.contentFingerprint) &&
   Number.isInteger(input.revision) && input.revision>1 && input.revision<=2147483647;
 }
 export function buildMarkRequest(pack,answer,reviewId) {
@@ -82,7 +82,7 @@ export function decideMark(pack,answer,reviewIds,passes) {
 // No automatic retry after an uncertain provider request. The repository must never retain raw answer text.
 export async function markFirstAnswer({mode,actor,input,store,marker,now=()=>Date.now(),newId=()=>crypto.randomUUID()}) {
  if(mode!=='synthetic' || !actor || actor.permanent!==true || actor.synthetic!==true ||
-    !uuid.test(actor.userId) || !validInput(input))return unavailable();
+    typeof actor.userId!=='string' || !uuid.test(actor.userId) || !validInput(input))return unavailable();
  try{
   if(!await store.isSyntheticMember(actor.userId))return unavailable();
   const question=await store.loadQuestion(input.questionId),pack=await eligiblePack(question);
@@ -93,7 +93,7 @@ export async function markFirstAnswer({mode,actor,input,store,marker,now=()=>Dat
    revision:input.revision,contentFingerprint:input.contentFingerprint,packVersion:pack.version,expiresAt:row.expires_at,method:METHOD};
   const key=[binding.userId,binding.courseId,binding.questionId,binding.attemptId,binding.revision,binding.contentFingerprint,binding.packVersion,METHOD].join(':');
   const claim=await store.claim(key,binding);
-  if(claim?.status==='terminal')return claim.result;
+  if(claim?.status==='terminal')return await store.isSyntheticMember(actor.userId)?claim.result:unavailable();
   if(claim?.status==='pending')return {status:'processing'};
   if(claim?.status!=='acquired'||!bounded(claim.lease,200))return unavailable();
   let result;
@@ -102,6 +102,7 @@ export async function markFirstAnswer({mode,actor,input,store,marker,now=()=>Dat
    if(ids[0]===ids[1])throw Error('duplicate identity');
    if(!await store.isSyntheticMember(actor.userId))return unavailable();
    const first=await marker.assess(buildMarkRequest(pack,row.first_answer_text,ids[0]),'primary');
+   if(!validatePass(pack,row.first_answer_text,ids[0],first))throw Error('invalid first assessment');
    if(!await store.isSyntheticMember(actor.userId))return unavailable();
    const current=await store.loadAttempt({userId:actor.userId,courseId:pack.courseId,questionId:pack.id,attemptId:input.attemptId});
    if(!exactAttempt(current,actor,input,pack,now())||current.first_answer_text!==row.first_answer_text)return unavailable();
