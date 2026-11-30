@@ -537,12 +537,12 @@ test('Business learner completes an independent Plan calculation recheck and ret
     const search = await startExactTaskAcrossSettledPlanDays(page, 'Independent recheck: Expected value')
     expect(search.started, `A source-backed different calculation recheck must be startable in the real 14-day Plan. Rendered dates: ${search.visited.join('; ')}`).toBe(true)
     await expect(page.getByText('Calculation recheck')).toBeVisible()
-    await expect(page.getByRole('heading', { name: second!.prompt })).toBeVisible()
+    await expect(page.locator('.practice-question__prompt').filter({ hasText: second!.prompt })).toBeVisible()
     await expect(page.getByText('Worked answer')).toHaveCount(0)
-    await page.getByLabel('Your final number').fill(String(second!.expected))
+    await page.getByLabel('Your answer', { exact: true }).fill(String(second!.expected))
     await page.getByRole('button', { name: 'Certain', exact: true }).click()
     await expect(page.getByText('Answer saved')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Correct final number' })).toBeVisible()
+    await expect(page.getByText('Correct final number', { exact: true })).toBeVisible()
 
     const after = await loadLearningEvidence(store, userId, moduleId, topicId)
     const recheck = after.find((event) => event.contentId === second!.id && event.source === 'calculation')
@@ -558,7 +558,7 @@ test('Business learner completes an independent Plan calculation recheck and ret
     expect(findSkillRecheckOpportunities(questions, after, topicId, [moduleId], ['bus-evi-004'])
       .filter((opportunity) => opportunity.specItemId === expectedSkill)).toHaveLength(0)
 
-    await page.getByRole('button', { name: 'Back to today’s plan' }).click()
+    await page.getByRole('button', { name: 'Back to Practice', exact: true }).click()
     await page.reload()
     await page.goto(appPath + '#/progress')
     await expect(page.getByRole('heading', { level: 1, name: 'Progress' })).toBeVisible()
@@ -758,23 +758,25 @@ test('Business browser-entered wrong Practice calculation leads to different Pla
     const seen: string[] = []
     for (let i = 0; i < count; i += 1) {
       seen.push((await rows.nth(i).innerText()).replace(/\s+/g, ' ').trim())
+      const planUrl = page.url()
       await rows.nth(i).getByRole('button', { name: /^(Up next|Start)/ }).click()
       // handleStartSuggested persists a best-effort start event asynchronously
       // before mounting the focused activity. Playwright click() only waits
       // for the click, not the async handler promise; checking isVisible()
       // immediately afterwards can race the real UI launch.
-      const back = page.getByRole('button', { name: 'Back to Plan' })
+      const back = page.getByRole('button', { name: 'Back to practice', exact: true })
       await expect(back, 'Wait for the actual Plan activity to open before classifying it').toBeVisible()
       if (await page.getByText('Calculation recheck').isVisible()) {
         selected = true
         break
       }
       await back.click()
+      await page.goto(planUrl)
       await expect(page.getByRole('heading', { name: 'Plan', exact: true })).toBeVisible()
     }
     expect(selected, `Actual learner Plan must launch the distinct expected-value check. Opened today's Leadership rows: ${JSON.stringify(seen)}`).toBe(true)
-    await expect(page.getByRole('heading', { name: fresh.prompt })).toBeVisible()
-    await page.getByLabel('Your final number').fill(String(fresh.expected))
+    await expect(page.locator('.practice-question__prompt').filter({ hasText: fresh.prompt })).toBeVisible()
+    await page.getByLabel('Your answer', { exact: true }).fill(String(fresh.expected))
     await page.getByRole('button', { name: 'Certain', exact: true }).click()
     await expect(page.getByText('Answer saved')).toBeVisible()
     await expect.poll(async () => {
@@ -791,7 +793,7 @@ test('Business browser-entered wrong Practice calculation leads to different Pla
     )
     expect(opportunities.filter((x) => x.specItemId === specItemId)).toHaveLength(0)
 
-    await page.getByRole('button', { name: 'Back to today’s plan' }).click()
+    await page.getByRole('button', { name: 'Back to Practice', exact: true }).click()
     await page.reload()
     await page.goto(appPath + '#/progress')
     await expect(page.getByRole('heading', { level: 1, name: 'Progress' })).toBeVisible()
@@ -970,8 +972,8 @@ test('Business browser-entered net-gain weakness receives Plan method and indepe
     const recheckSearch = await startExactTaskAcrossSettledPlanDays(page, 'Independent recheck: Net gain')
     expect(recheckSearch.started, `Actual FI-001 Plan must offer a different independent net-gain check. Rendered dates: ${recheckSearch.visited.join('; ')}`).toBe(true)
     await expect(page.getByText('Calculation recheck')).toBeVisible()
-    await expect(page.getByRole('heading', { name: independent!.prompt })).toBeVisible()
-    await page.getByLabel('Your final number').fill(String(independent!.expected))
+    await expect(page.locator('.practice-question__prompt').filter({ hasText: independent!.prompt })).toBeVisible()
+    await page.getByLabel('Your answer', { exact: true }).fill(String(independent!.expected))
     await page.getByRole('button', { name: 'Certain', exact: true }).click()
     await expect(page.getByText('Answer saved')).toBeVisible()
     await expect.poll(async () => (await loadLearningEvidence(store, userId!, moduleId, topicId))
@@ -981,7 +983,7 @@ test('Business browser-entered net-gain weakness receives Plan method and indepe
     expect(after.some(x => x.id === wrong!.id)).toBe(true)
     expect(findSkillRecheckOpportunities(questions, after, topicId, [moduleId], ['bus-evi-004'])
       .filter(x => x.specItemId === skill)).toHaveLength(0)
-    await page.getByRole('button', { name: 'Back to today’s plan' }).click()
+    await page.getByRole('button', { name: 'Back to Practice', exact: true }).click()
     await page.reload()
 
     // After independent retest, Home, REV, global and course Progress must
@@ -1186,12 +1188,12 @@ test('two Business skill weaknesses produce named independent Plan checks withou
       }
       const search = await startExactTaskAcrossSettledPlanDays(page, item.label)
       expect(search.started, `No source-backed distinct ${item.label} task in rolling 14-day Plan. Rendered dates: ${search.visited.join('; ')}`).toBe(true)
-      await expect(page.getByRole('button', { name: 'Back to Plan' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Back to practice', exact: true })).toBeVisible()
       await expect(page.getByText('Calculation recheck')).toBeVisible()
-      await expect(page.getByRole('heading', { name: item.fresh.prompt })).toBeVisible()
+      await expect(page.locator('.practice-question__prompt').filter({ hasText: item.fresh.prompt })).toBeVisible()
     }
     await launch(cases[0]!)
-    await page.getByLabel('Your final number').fill(String(cases[0]!.fresh.expected))
+    await page.getByLabel('Your answer', { exact: true }).fill(String(cases[0]!.fresh.expected))
     await page.getByRole('button', { name: 'Certain', exact: true }).click()
     await expect(page.getByText('Answer saved')).toBeVisible()
     await expect.poll(async () => (await loadLearningEvidence(store, userId!, moduleId, topicId))
@@ -1203,12 +1205,14 @@ test('two Business skill weaknesses produce named independent Plan checks withou
 
     // Finish the first focused activity through the actual learner control.
     // Hash navigation alone must not abandon an open, already-saved check.
-    await page.getByRole('button', { name: 'Back to today’s plan' }).click()
+    await page.getByRole('button', { name: 'Back to Practice', exact: true }).click()
+    await expect(page).toHaveURL(/\/practice\/[^/]+$/)
+    await page.goto(appPath + '#/plan?view=day')
     await expect(page.getByRole('heading', { name: 'Plan', exact: true })).toBeVisible()
 
     // First skill's improvement cannot silently remove the other weakness.
     await launch(cases[1]!)
-    await page.getByLabel('Your final number').fill(String(cases[1]!.fresh.expected))
+    await page.getByLabel('Your answer', { exact: true }).fill(String(cases[1]!.fresh.expected))
     await page.getByRole('button', { name: 'Certain', exact: true }).click()
     await expect(page.getByText('Answer saved')).toBeVisible()
     await expect.poll(async () => (await loadLearningEvidence(store, userId!, moduleId, topicId))
@@ -1453,8 +1457,8 @@ test('Business Operations unit-cost source mistake leads to a real scored indepe
     }
     expect(launched, `Original wrong unit-cost result must generate a source-linked Plan recheck. Rendered days: ${scannedDays.join('; ')}`).toBe(true)
     await expect(page.getByText('Calculation recheck')).toBeVisible()
-    await expect(page.getByRole('heading', { name: fresh.prompt })).toBeVisible()
-    await page.getByLabel('Your final number').fill(String(fresh.expected))
+    await expect(page.locator('.practice-question__prompt').filter({ hasText: fresh.prompt })).toBeVisible()
+    await page.getByLabel('Your answer', { exact: true }).fill(String(fresh.expected))
     await page.getByRole('button', { name: 'Certain', exact: true }).click()
     await expect(page.getByText('Answer saved')).toBeVisible()
     await expect.poll(async () => (await loadLearningEvidence(store, userId!, moduleId, topicId))

@@ -182,7 +182,7 @@ test('#647 published Psychology objective Practice offers several distinct quest
     await activity.getByRole('button', { name: /^Check “/ }).click()
     if (number === 1) await activity.getByRole('button', { name: 'Next question' }).click()
   }
-  await expect(activity.getByRole('button', { name: 'Back to Practice' })).toHaveCount(0)
+  await expect(activity.getByRole('button', { name: 'Back to Practice', exact: true })).toHaveCount(0)
   expect(posted).toHaveLength(2)
   expect(new Set(posted.map(item => item.content_id)).size).toBe(2)
   for (const item of posted) {
@@ -215,7 +215,7 @@ test('#647 leaving an unfinished accepted session retains the booked task withou
   expect(sessions[0].status).toBe('planned')
   await page.locator('.home-v3-hero').getByRole('button', { name: /^Start .*practice question/ }).click()
   await expect(activity).toContainText('1 of 5') // true resume is not implemented
-  await expect(activity.getByRole('button', { name: 'Back to Practice' })).toHaveCount(0)
+  await expect(activity.getByRole('button', { name: 'Back to Practice', exact: true })).toHaveCount(0)
   expect(writes).toHaveLength(1)
 })
 

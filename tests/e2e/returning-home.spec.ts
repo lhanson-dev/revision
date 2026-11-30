@@ -151,7 +151,7 @@ test('REV focused question sessions save partial work without completion', async
   await activity.getByRole('button', { name: /^Check “/ }).click()
   await expect(activity.getByRole('button', { name: 'Next question' })).toBeVisible()
   expect(posted).toHaveLength(1)
-  await expect(activity.getByRole('button', { name: 'Back to Practice' })).toHaveCount(0)
+  await expect(activity.getByRole('button', { name: 'Back to Practice', exact: true })).toHaveCount(0)
   await activity.getByRole('button', { name: 'Back to practice', exact: true }).click()
   await page.goto(appPath + '#/home')
   await expect(page.locator('.home-v3-hero')).toBeVisible()
@@ -176,10 +176,10 @@ test('REV focused session does not complete before its final real question', asy
     if (index < 5) await activity.getByRole('button', { name: 'Next question' }).click()
   }
   await activity.getByRole('button', { name: 'See how it went' }).click()
-  await expect(activity.getByRole('button', { name: 'Back to Practice' })).toBeVisible()
+  await expect(activity.getByRole('button', { name: 'Back to Practice', exact: true })).toBeVisible()
   expect(posted).toHaveLength(5)
   expect(new Set(posted.map(row => row.content_id)).size).toBe(5)
-  await activity.getByRole('button', { name: 'Back to Practice' }).click()
+  await activity.getByRole('button', { name: 'Back to Practice', exact: true }).click()
   await page.goto(appPath + '#/home')
   await expect(page.locator('.home-v3-hero')).toBeVisible()
 })
@@ -216,7 +216,7 @@ test('#647 Psychology real published topic delivers a multi-question session wit
     expect(row.module_id).toMatch(/^psychology-aqa-a-level-7182-paper-/)
     expect(row.source).toBe('multiple_choice')
   }
-  if (count > 2) await expect(activity.getByRole('button', { name: 'Back to Practice' })).toHaveCount(0)
+  if (count > 2) await expect(activity.getByRole('button', { name: 'Back to Practice', exact: true })).toHaveCount(0)
 })
 
 test('#647 incomplete focused work does not masquerade as completed after leaving and re-entering', async ({ page }) => {
@@ -239,7 +239,7 @@ test('#647 incomplete focused work does not masquerade as completed after leavin
   await expect(hero.getByRole('button', { name: /^Start/ })).toBeVisible()
   await hero.getByRole('button', { name: /^Start .*practice question/i }).click()
   await expect(focused).toContainText('1 of 5')
-  await expect(focused.getByRole('button', { name: 'Back to Practice' })).toHaveCount(0)
+  await expect(focused.getByRole('button', { name: 'Back to Practice', exact: true })).toHaveCount(0)
   expect(posted).toHaveLength(1)
 })
 
@@ -296,7 +296,7 @@ test('practice question keyboard saves once, retains feedback and summarises mis
   expect(posted[0].payload).toEqual(posted[1].payload) // An uncertain retry must never change the recorded answer.
   await expect(activity.getByRole('heading', { name: `${count - missed.length} of ${count} right` })).toBeFocused()
   for (const term of missed) await expect(activity.locator('.practice-summary strong').filter({ hasText: term })).toBeVisible()
-  await expect(activity.getByRole('button', { name: 'Back to Practice' })).toBeVisible()
+  await expect(activity.getByRole('button', { name: 'Back to Practice', exact: true })).toBeVisible()
 })
 
 test('Home v3 exposes one alternative and retains exhausted choices after reload', async ({ page }) => {

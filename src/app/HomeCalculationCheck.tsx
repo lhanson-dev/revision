@@ -44,9 +44,10 @@ export function HomeCalculationCheck({
         showConfidence={!result && Boolean(typedAnswer.trim())} retryConfidence={attemptConfidence} onConfidence={onCheck} busy={saving} />
       {attemptConfidence && !result && !saving && <p role="status">The first save was not confirmed. Retry the same answer and confidence to protect your recorded progress.</p>}
       {result && <div className="practice-feedback-region" aria-live="polite">
+        <p className="ui-eyebrow">Answer saved</p>
         <FeedbackBar tone={result.correct ? 'correct' : 'wrong'} title={result.correct ? 'Correct final number' : 'Not the expected final number'}
           picked={`Your answer: ${result.typed}. Published answer: ${question.answerText}.`}
-          explanation={question.workings || 'This checks one final number, not your working or method.'}
+          explanation={question.workings ? `Worked answer\n${question.workings}` : 'This checks one final number, not your working or method.'}
           note="This single result does not establish mastery or verify your working.">
           {completionPending && <Button disabled={saving} onClick={onRetryCompletion}>Retry confirming Plan completion</Button>}
           {completed && <Button onClick={onFinish}>Back to Practice</Button>}

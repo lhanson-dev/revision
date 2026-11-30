@@ -93,6 +93,7 @@ export function HomeQuickCheck({ task, questions, index, actualMinutes, selected
       accentStyle={accentStyle(identity.hue)} onClose={saving ? () => {} : onBack}
       bar={questions.length ? <PracticeProgressBar total={questions.length} done={results.length} topicName={task.topicLabel} /> : <PracticeBarTitle title={task.topicLabel} />}>
       <div className="practice-focused-quick-check" onKeyDown={keyboard}>
+        {!summary && questions.length > 0 && <p className="ui-eyebrow">about {Math.max(1, Math.round((questions.length - index) * actualMinutes / questions.length))} min left</p>}
         {task.source === 'planner' && actualMinutes !== task.estimatedMinutes && <p role="status">This topic has about {actualMinutes} minutes of supported practice. Your original {task.estimatedMinutes}-minute plan allocation is unchanged.</p>}
         {error && <Status tone="error">{error}</Status>}
         {retryOption !== null && !checked && !saving && <p role="status">Your answer may already be saved. Retry the same choice to protect your progress.</p>}
