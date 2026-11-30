@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/fi007-business-comparison.yml'
       - 'research/fi007-marking/**'
+      - 'supabase/functions/_shared/fi007/**'
   issue_comment:
     types: [created]
 
@@ -28,6 +29,7 @@ jobs:
           node-version: '24.18.0'
       - run: node --check research/fi007-marking/run-business-comparison.mjs
       - run: node --test research/fi007-marking/run-business-comparison.node-check.mjs research/fi007-marking/full-bank-contract.node-check.mjs research/fi007-marking/hybrid-contract.node-check.mjs research/fi007-marking/holistic-weight-spike.node-check.mjs
+      - run: node --test supabase/functions/_shared/fi007/mark-first-answer.node-check.mjs
 
   comparison:
     if: >-
