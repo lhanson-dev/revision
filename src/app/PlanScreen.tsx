@@ -33,7 +33,6 @@ import { parseRoute, planRoute, routeHash, type PlanViewKey } from './navigation
 import { PlanAddSessionDialog, type PlanAddSessionCourse } from './PlanAddSessionDialog'
 import { PlanExamStrip, PlanStudyTimeCard } from './PlanSideColumn'
 import { PlanDayView, PlanMonthView, PlanNav, PlanSummaryCard, PlanWeekView, type PlanRowActions } from './PlanViews'
-import { HomeFocusedActivity } from './HomeFocusedActivity'
 import { homeActivityLabel, type HomeTask } from './home-task'
 import { todayRecommendations, learnRouteForTask, ACCEPTED_ACTIVITY_UNAVAILABLE, taskForTodayRow, readTodayChoice } from './today-recommendations'
 import { useLocalDay } from './use-local-day'
@@ -128,7 +127,6 @@ function monthLabel(anchor: string, todayKey: string) {
 export function PlanScreen({ client, userId, programme, onOpenCourses, onOpenRev, onStartLearnTask }: PlanScreenProps) {
   const now = useLocalDay()
   const todayKey = toKey(now)
-  const [activeTask, setActiveTask] = useState<HomeTask | null>(null)
   // An unconfigured learner sees a guided setup journey, not seven empty suggested days.
   // They can still elect to inspect their calendar or access an existing saved session.
   const [showUnconfiguredCalendar, setShowUnconfiguredCalendar] = useState(() => {
@@ -510,8 +508,7 @@ export function PlanScreen({ client, userId, programme, onOpenCourses, onOpenRev
         subjectId: entry.item.subjectId, courseId: entry.item.courseId, topicId: entry.item.topicId,
         activityType: entry.item.activityType, metadata: { plannerVersion: 1, source: 'plan', ...(task.activityType === 'quick-check' || task.activityType === 'flashcards' ? { completionMode: 'explicit_focused_session' } : {}) } })
     } catch { /* Recording failure must not block supported work. */ }
-    if (learnRoute || task.activityType === 'flashcards') { onStartLearnTask(task); return }
-    setActiveTask(task)
+    onStartLearnTask(task)
   }
 
   function startSession(session: PlannedSession) {
@@ -520,8 +517,7 @@ export function PlanScreen({ client, userId, programme, onOpenCourses, onOpenRev
     if (task.activityType === 'learn') {
       if (!learnRouteForTask(task)) { setMessage(ACCEPTED_ACTIVITY_UNAVAILABLE); return }
       onStartLearnTask(task)
-    } else if (task.activityType === 'flashcards') onStartLearnTask(task)
-    else setActiveTask(task)
+    } else onStartLearnTask(task)
   }
 
   function replaceSession(updated: PlannedSession) {
@@ -698,8 +694,6 @@ export function PlanScreen({ client, userId, programme, onOpenCourses, onOpenRev
       ? 'Add your exam dates and REV will plan what to work on.'
       : 'Add your study time and REV will plan what fits your week.'
 
-  if (activeTask) return <HomeFocusedActivity client={client} userId={userId} task={activeTask} programme={programme} backLabel="Plan"
-    onBack={() => setActiveTask(null)} onFinish={() => { setActiveTask(null); window.location.reload() }} />
 
   return (
     <main className="dashboard page-screen planner-screen interface-plan-screen pln" aria-labelledby="plan-page-title">

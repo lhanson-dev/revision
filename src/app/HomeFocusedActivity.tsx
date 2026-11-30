@@ -329,7 +329,7 @@ export function HomeFocusedActivity({ client, userId, task, programme, backLabel
   )
 
   return (
-    <main className="dashboard screen-dashboard home-focused-activity" aria-labelledby="home-focused-activity-title" data-subject-accent={task.subjectAccent}>
+    <section className="home-focused-activity" aria-labelledby="home-focused-activity-title" data-subject-accent={task.subjectAccent}>
       <Button variant="tertiary" className="home-focused-back" onClick={completed && task.activityType === 'exam-question' ? onFinish : onBack}><Icon name="arrow-right" size="inline" className="home-focused-back-icon" /> Back to {backLabel}</Button>
       <section className="home-focused-card">
         <header className="home-focused-heading">
@@ -349,8 +349,8 @@ export function HomeFocusedActivity({ client, userId, task, programme, backLabel
         {task.activityType === 'exam-question' && examTarget && (
           <ExamSimulator key={examTarget.questionId} exam={examTarget.exam} moduleId={examTarget.moduleId} saving={saving} saveError={error} onRecordEvidence={saveExamEvidence} autoStart="untimed" preferredQuestionId={examTarget.questionId} />
         )}
-        {task.activityType === 'exam-question' && !examTarget && <Status tone="warning">An assured exam question for this course and topic is not available yet. No activity or result has been recorded. Return to Home to choose another activity.</Status>}
+        {task.activityType === 'exam-question' && !examTarget && <Status tone="warning">An assured exam question for this course and topic is not available yet. No activity or result has been recorded. Return to Exam Prep to choose another activity.</Status>}
       </section>
-    </main>
+    </section>
   )
 }
