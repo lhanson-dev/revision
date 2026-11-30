@@ -315,13 +315,13 @@ export function HomeFocusedActivity({ client, userId, task, programme, backLabel
       onTypedAnswer={setTypedAnswer} onCheck={confidence => void checkTypedCalculation(confidence)}
       result={calculationResult} saving={saving} error={error} completed={completed}
       completionPending={completionPending} onRetryCompletion={() => void retryCompletion()}
-      finishedBooking={finishedBooking} backLabel={backLabel} onBack={onBack} onFinish={onFinish} />
+      finishedBooking={finishedBooking} onBack={onBack} onFinish={onFinish} />
   )
 
   if (task.activityType === 'quick-check') return (
     <HomeQuickCheck task={task} questions={questions.slice(0, questionCount)} index={activityIndex}
       actualMinutes={actualMinutes} selected={selectedOption} retryOption={retryOption} checked={checked} saving={saving}
-      error={error} results={results} backLabel={backLabel} finishedBooking={finishedBooking}
+      error={error} results={results} finishedBooking={finishedBooking}
       completionPending={completionPending} onRetryCompletion={() => void retryCompletion()}
       onSelect={option => { if (retryOption === null) setSelectedOption(option) }} onCheck={() => void checkQuestion()}
       onNext={() => { setActivityIndex(activityIndex + 1); setSelectedOption(null); setRetryOption(null); setChecked(false) }}
