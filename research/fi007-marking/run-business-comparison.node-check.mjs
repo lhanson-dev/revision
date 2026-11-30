@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {makePayload,verify,agreement,inspectBasic,inspectBatch,explicitBands} from './run-business-comparison.mjs';
+import {makePayload,verify,agreement,inspectBasic,inspectBatch,explicitBands,inspectReferencedBatch} from './run-business-comparison.mjs';
+import {evidenceSpans,resolveCandidate} from './evidence-references.mjs';
 const packet=JSON.parse(readFileSync(new URL('./2026-11-25-business-review-packet.json',import.meta.url),'utf8'));
 const ids=packet.cases.slice(0,3).map(c=>c.reviewId);
 const payload=makePayload(packet,ids);
@@ -36,4 +37,49 @@ test('actual hybrid validator still withholds uncertain or unsupported criterion
  const invalid={...results[1],findings:results[1].findings.map((f,i)=>i===0?{...f,status:'uncertain'}:f)};
  const r=inspectBatch(payload,{results:[results[0],invalid,results[2]]},packet);
  assert.equal(r.accepted.length,2);assert.equal(r.withheld.length,1);assert.equal(r.withheld[0].reviewId,invalid.reviewId);assert.equal(r.withheld[0].reason,'semantic uncertainty requires review');
+});
+
+test('all 12 pinned synthetic answers produce verbatim source spans without losing non-whitespace text',()=>{
+ let count=0;
+ for(const c of packet.cases){
+  const spans=evidenceSpans(c.response);count+=spans.length;
+  assert.equal(new Set(spans.map(s=>s.id)).size,spans.length);
+  for(const s of spans)assert.equal(c.response.slice(s.start,s.end),s.text);
+  assert.equal(spans.map(s=>s.text).join(' ').replace(/\s+/g,' '),c.response.trim().replace(/\s+/g,' '));
+ }
+ assert.equal(count,74);
+});
+test('references are resolved against the current answer, never generated quotation text',()=>{
+ const input=payload[0];
+ const candidate={...good.results[0],quote:'invented model quotation',evidenceIds:['S1','S2'],findings:input.question.criteria.map(c=>({id:c.id,status:'partial',reason:'Synthetic structural fixture only',evidenceIds:['S1']}))};
+ const resolved=resolveCandidate(input.answer,candidate);
+ assert.equal(resolved.quote,input.evidenceSpans[0].text);
+ assert.deepEqual(resolved.evidenceQuotes,input.evidenceSpans.slice(0,2).map(s=>s.text));
+ assert.ok(resolved.findings.every(f=>f.quotes[0]===resolved.quote));
+ assert.equal(resolveCandidate('Different answer. Another sentence.',candidate).quote,'Different answer.');
+});
+test('invalid references or semantic uncertainty withhold only the affected assessment',()=>{
+ const candidates=good.results.map(r=>{const c=payload.find(x=>x.reviewId===r.reviewId);return {...r,evidenceIds:['S1'],findings:c.question.criteria.map(f=>({id:f.id,status:'partial',reason:'Synthetic structural fixture only',evidenceIds:['S1']}))}});
+ for(const invalid of [
+  {...candidates[1],evidenceIds:['S999']},
+  {...candidates[1],evidenceIds:[]},
+  {...candidates[1],evidenceIds:['S1','S1']},
+  {...candidates[1],evidenceIds:['S1','S2','S3','S4','S5']},
+  {...candidates[1],findings:candidates[1].findings.map((f,i)=>i===0?{...f,evidenceIds:[]}:f)},
+  {...candidates[1],findings:candidates[1].findings.map((f,i)=>i===0?{...f,status:'uncertain'}:f)},
+  {...candidates[1],mark:99}
+ ]){
+  const checked=inspectReferencedBatch(payload,{results:[candidates[0],invalid,candidates[2]]},packet);
+  assert.equal(checked.accepted.length,2);assert.equal(checked.withheld.length,1);
+  assert.equal(checked.withheld[0].reviewId,invalid.reviewId);
+ }
+ const duplicates=inspectReferencedBatch(payload,{results:[candidates[0],candidates[0],candidates[2]]},packet);
+ assert.equal(duplicates.accepted.length,1);
+ assert.equal(duplicates.withheld[0].reason,'duplicate_result_identity');
+});
+test('zero marks require no positive findings and may reference a misconception',()=>{
+ const input=payload[2],r={reviewId:input.reviewId,level:0,mark:0,evidenceIds:['S1'],rationale:'Synthetic zero-credit contract fixture only.',improvement:'Synthetic improvement contract fixture only.',findings:input.question.criteria.map(c=>({id:c.id,status:'not_demonstrated',reason:'Synthetic structural fixture only',evidenceIds:[]}))};
+ assert.equal(inspectReferencedBatch([input],{results:[r]},packet).accepted.length,1);
+ r.findings[0].status='partial';r.findings[0].evidenceIds=['S1'];
+ assert.equal(inspectReferencedBatch([input],{results:[r]},packet).withheld.length,1);
 });
