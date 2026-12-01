@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { LearningEvidence } from '../engine/evidence/evidence'
 import type { CatalogueCourse, ModuleLearningState } from './catalogue-model'
 import { ExamSimulator, type ExamSimulatorProps } from './ExamSimulator'
+import { ExamPrepActivityFrame } from './ExamPrepActivityFrame'
 import { Lf05WrittenPracticePanel } from './Lf05WrittenPracticePanel'
 import type { Lf05Context } from '../services/progress/lf05-written-practice-service'
 import { examDateLabel, examPapersFor, lastMockFrom, mockRowFor, suggestMock, topicsCoveredPhrase, weeksAwayPhrase, type MockRow } from './exam-prep'
@@ -107,16 +108,10 @@ export function ExamPrepSection({ course, state, subjectId, subjectName, nextExa
 
   if (active && activeMock) {
     return (
-      <section className="exam-prep-activity" aria-label={`Mock exam: ${activeMock.exam.title}`} style={accentStyle(identity.hue)}>
-        <header className="exam-prep-activity__header">
-          {(!active.durableContext || active.mode !== 'timed') && <Button variant="secondary" className="exam-prep-activity__back" onClick={() => setActive(null)}>
-            Back to Exam Prep
-          </Button>}
-          <div>
-            <p className="ui-eyebrow">{active.mode === 'timed' ? 'Timed mock' : 'Untimed paper practice'}</p>
-            <h2>{rows.find((row) => row.id === active.id)?.name ?? activeMock.exam.title}</h2>
-          </div>
-        </header>
+      <ExamPrepActivityFrame label={`Mock exam: ${activeMock.exam.title}`} style={accentStyle(identity.hue)}
+        title={rows.find((row) => row.id === active.id)?.name ?? activeMock.exam.title}
+        eyebrow={active.mode === 'timed' ? 'Timed mock' : 'Untimed paper practice'}
+        onBack={!active.durableContext || active.mode !== 'timed' ? () => setActive(null) : undefined}>
         <ExamSimulator
           key={active.id + active.mode}
           exam={activeMock.exam}
@@ -129,7 +124,7 @@ export function ExamPrepSection({ course, state, subjectId, subjectName, nextExa
           retakeCompleted={active.retakeCompleted}
           onExit={() => setActive(null)}
         />
-      </section>
+      </ExamPrepActivityFrame>
     )
   }
 

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { seedPracticeCheckpoints } from './practice-checkpoint-seed'
 
 const storageKey = 'sb-xwwhshpmeogswxfjtpvq-auth-token'
 const appPath = '/revision/app/'
@@ -396,7 +397,7 @@ test('Home exam-practice Start opens the exact question, saves real evidence onc
   await expect(start).toBeVisible()
   await start.click()
 
-  const activity = page.locator('.home-focused-activity')
+  const activity = page.getByRole('region', { name: 'Exam question: Finance' })
   await expect(page).toHaveURL(/#\/courses\/[^/]+(?:\/components\/[^/]+)?\/exam-prep$/)
   await expect(activity.getByRole('heading', { name: 'Finance' })).toBeVisible()
   await expect(activity.getByRole('heading', { name: 'Practise one exam question' })).toBeVisible()
@@ -421,3 +422,41 @@ test('Home exam-practice Start opens the exact question, saves real evidence onc
   expect(posted).toHaveLength(1)
   await expectNoHorizontalOverflow(page)
 })
+
+
+// Compare real computed styles instead of relying on class names alone. Each
+// viewport project runs both themes; the narrow phone also exercises 320px.
+for (const theme of ['light', 'dark'] as const) {
+  test(`#864 Home quick questions match course Practice in ${theme} theme`, async ({ page }, testInfo) => {
+    await seedReturningStudent(page)
+    await seedPracticeCheckpoints(page)
+    await page.addInitScript(value => localStorage.setItem('revision:theme', value), theme)
+    if (testInfo.project.name === 'phone') await page.setViewportSize({ width: 320, height: 800 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(appPath)
+    await expect(page.locator('.planner-runtime')).toHaveAttribute('data-theme', theme)
+    await page.locator('.home-v3-hero').getByRole('button', { name: /^Start .*practice question/i }).click()
+    const activity = page.locator('.practice-activity')
+    const prompt = activity.locator('.practice-question__prompt')
+    const option = activity.locator('.practice-question__options button').first()
+    await expect(prompt).toBeVisible()
+    await expect(option).toBeVisible()
+    const scopedUrl = page.url()
+    const styles = async () => ({
+      prompt: await prompt.evaluate(el => { const s = getComputedStyle(el); return [s.fontFamily, s.fontSize, s.fontWeight, s.lineHeight, s.color] }),
+      option: await option.evaluate(el => { const s = getComputedStyle(el); return [s.fontFamily, s.fontSize, s.fontWeight, s.borderRadius, s.borderColor, s.backgroundColor, s.color] }),
+    })
+    const recommended = await styles()
+    await expectNoHorizontalOverflow(page)
+    await page.screenshot({ path: testInfo.outputPath(`recommended-practice-${theme}.png`), fullPage: true })
+    await activity.getByRole('button', { name: 'Back to practice', exact: true }).click()
+    await expect(page).toHaveURL(scopedUrl)
+    await page.getByRole('button', { name: /Choose quick questions/ }).click()
+    await page.getByRole('button', { name: /^Start \d+ questions?$/ }).click()
+    await expect(prompt).toBeVisible()
+    await expect(option).toBeVisible()
+    expect(await styles()).toEqual(recommended)
+    await expectNoHorizontalOverflow(page)
+    await page.screenshot({ path: testInfo.outputPath(`course-practice-${theme}.png`), fullPage: true })
+  })
+}

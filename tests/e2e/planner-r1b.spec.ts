@@ -230,7 +230,7 @@ test('R1-06/13 missing setup is unscheduled; partial accepted load withholds rec
 })
 
 
-test('R1-07 accepted Flashcards Start opens the same supported activity on all screens', async ({ page }) => {
+test('R1-07 accepted Flashcards Start opens the same supported activity on all screens', async ({ page }, testInfo) => {
   await seedPlanStudent(page, { sessions: [plannedRow('cards', '2026-10-05', 'finance', { recommendation_id: 'planner-v1:finance:flashcards' })] })
   for (const hash of ['', '#/plan?view=day&date=2026-10-05', '#/rev']) {
     await page.goto(appPath + hash)
@@ -246,6 +246,7 @@ test('R1-07 accepted Flashcards Start opens the same supported activity on all s
     await expect(card).toHaveAttribute('data-flipped', 'true')
     await expect(activity.getByRole('button', { name: 'Yes', exact: true })).toBeVisible()
     await expect(page.locator('.home-focused-activity')).toHaveCount(0)
+    await page.screenshot({ path: testInfo.outputPath(`flashcard-${!hash ? 'home' : hash.startsWith('#/plan') ? 'plan' : 'rev'}.png`), fullPage: true })
   }
 })
 

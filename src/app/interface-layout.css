@@ -10,8 +10,7 @@
  * this rule accidentally.
  */
 
-.planner-runtime main.dashboard:not(.admin-operations),
-.planner-runtime main.home-focused-activity {
+.planner-runtime main.dashboard:not(.admin-operations) {
   max-width: calc(var(--layout-learner-canvas-max) + var(--space-20));
   margin-inline: auto;
   padding-inline: var(--space-10);
@@ -23,22 +22,19 @@
 }
 
 @media (max-width: 1160px) and (min-width: 961px) {
-  .planner-runtime main.dashboard:not(.admin-operations),
-  .planner-runtime main.home-focused-activity {
+  .planner-runtime main.dashboard:not(.admin-operations) {
     padding-inline: calc(var(--space-6) + var(--space-1));
   }
 }
 
 @media (max-width: 960px) {
-  .planner-runtime main.dashboard:not(.admin-operations),
-  .planner-runtime main.home-focused-activity {
+  .planner-runtime main.dashboard:not(.admin-operations) {
     padding-inline: var(--space-6);
   }
 }
 
 @media (max-width: 620px) {
-  .planner-runtime main.dashboard:not(.admin-operations),
-  .planner-runtime main.home-focused-activity {
+  .planner-runtime main.dashboard:not(.admin-operations) {
     padding-inline: var(--space-5);
   }
 }
