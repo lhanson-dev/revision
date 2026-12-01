@@ -5,6 +5,8 @@ import {
   startLf05Attempt, type Lf05Attempt, type Lf05Context, type Lf05Question,
 } from '../services/progress/lf05-written-practice-service'
 import { Button } from './ui'
+import { Fi007WrittenFeedback } from './Fi007WrittenFeedback'
+import { fi007SyntheticEnabled, fi007QuestionSupported } from '../services/progress/fi007-marking-service'
 import { listAvailableContentAdapters } from '../engine/content/content-registry'
 import {
   isAqaPsychologyPaper3, psychologyPaper3OptionContract, psychologyPaper3SavedTopicScope,
@@ -291,6 +293,12 @@ export function Lf05WrittenPracticePanel({
         <p role="status">First answer submitted and locked. Only your own response can unlock this Revision-authored guide.</p>
         {attempt.phase==='submitted'&&<label className="answer-label">Your original submitted answer
           <textarea rows={8} readOnly value={attempt.first_answer_text}/></label>}
+        {attempt.phase==='submitted' && attempt.user_id===ctx.userId &&
+          attempt.course_id===ctx.courseId && attempt.question_id===selected.id &&
+          attempt.content_fingerprint===selected.content_fingerprint &&
+          fi007SyntheticEnabled() && fi007QuestionSupported(selected) &&
+          <Fi007WrittenFeedback key={`${ctx.userId}:${ctx.courseId}:${attempt.attempt_id}:${attempt.revision}:${selected.content_fingerprint}`}
+            context={ctx} question={selected} attempt={attempt}/>}
         <div className="mark-guidance"><h4>Self-review guidance (not official or examiner marked)</h4>
           <ul>{guidance.map((line,i)=><li key={i}>{line}</li>)}</ul></div>
         <p>Identify one accurate point, one missing explanation and the next independent practice task.
