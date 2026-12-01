@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {makePayload,verify,agreement,inspectBasic,inspectBatch,explicitBands,inspectReferencedBatch} from './run-business-comparison.mjs';
+import {makePayload,verify,agreement,inspectBasic,inspectBatch,explicitBands,inspectReferencedBatch,trialPlan} from './run-business-comparison.mjs';
 import {evidenceSpans,resolveCandidate} from './evidence-references.mjs';
 const packet=JSON.parse(readFileSync(new URL('./2026-11-25-business-review-packet.json',import.meta.url),'utf8'));
 const ids=packet.cases.slice(0,3).map(c=>c.reviewId);
@@ -82,4 +82,15 @@ test('zero marks require no positive findings and may reference a misconception'
  assert.equal(inspectReferencedBatch([input],{results:[r]},packet).accepted.length,1);
  r.findings[0].status='partial';r.findings[0].evidenceIds=['S1'];
  assert.equal(inspectReferencedBatch([input],{results:[r]},packet).withheld.length,1);
+});
+
+test('single-answer diagnostic is limited to eight fresh requests, with stable controls and disputed cases',()=>{
+ const single=trialPlan(packet,'single'),full=trialPlan(packet,'full');
+ assert.deepEqual(single.ids,['R02','R03','R04','R08']);assert.equal(single.batchSize,1);
+ assert.equal(full.ids.length,12);assert.equal(full.batchSize,3);
+ for(const plan of [single,full]){
+  assert.equal(2*Math.ceil(plan.ids.length/plan.batchSize),8);
+  for(let offset=0;offset<plan.ids.length;offset+=plan.batchSize)assert.equal(makePayload(packet,plan.ids.slice(offset,offset+plan.batchSize)).length,plan.batchSize);
+ }
+ assert.throws(()=>trialPlan(packet,'arbitrary'));
 });

@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: '24.18.0'
       - run: node --check research/fi007-marking/run-business-comparison.mjs
-      - run: node --test research/fi007-marking/run-business-comparison.node-check.mjs research/fi007-marking/full-bank-contract.node-check.mjs research/fi007-marking/hybrid-contract.node-check.mjs
+      - run: node --test research/fi007-marking/run-business-comparison.node-check.mjs research/fi007-marking/full-bank-contract.node-check.mjs research/fi007-marking/hybrid-contract.node-check.mjs research/fi007-marking/holistic-weight-spike.node-check.mjs
 
   comparison:
     if: >-
@@ -36,7 +36,8 @@ jobs:
       github.event.issue.pull_request &&
       github.event.comment.user.login == 'lhanson-dev' &&
       github.event.comment.author_association == 'OWNER' &&
-      github.event.comment.body == 'revision-run-fi007-business:v1'
+      (github.event.comment.body == 'revision-run-fi007-business:v1' ||
+       github.event.comment.body == 'revision-run-fi007-business-single:v1')
     runs-on: ubuntu-latest
     timeout-minutes: 28
     steps:
@@ -52,6 +53,7 @@ jobs:
       - name: Compare two fresh-request marking passes
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          FI007_SINGLE_ANSWER: ${{ github.event.comment.body == 'revision-run-fi007-business-single:v1' && '1' || '0' }}
         run: node research/fi007-marking/run-business-comparison.mjs
       - name: Retain partial or complete synthetic results
         if: always()
