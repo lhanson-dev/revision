@@ -23,7 +23,7 @@ create table fi007_private.first_answer_jobs (
   content_fingerprint text not null check (content_fingerprint ~ '^[a-f0-9]{64}$'),
   pack_version text not null check (pack_version='fi007-business-candidate-v1'),
   method text not null check (method='fi007-holistic-pilot-v1'),
-  lease uuid not null default gen_random_uuid(),
+  lease uuid not null unique default gen_random_uuid(),
   lease_until timestamptz not null default (clock_timestamp()+interval '5 minutes'),
   expires_at timestamptz not null,
   result jsonb,
@@ -144,7 +144,7 @@ begin
       or jsonb_typeof(p_result->'improvement') is distinct from 'string' then return false; end if;
   elsif p_result->>'status'='review_required' then
     if p_result->'mark' is distinct from 'null'::jsonb
-      or p_result->>'reason' not in ('assessment_unavailable','integrity_check','marking_disagreement','incomplete_assessment') then return false; end if;
+      or coalesce(p_result->>'reason','') not in ('assessment_unavailable','integrity_check','marking_disagreement','incomplete_assessment') then return false; end if;
   else return false;
   end if;
   -- Only the approved structural result fields; raw answers, quotes and arbitrary additional keys forbidden.
