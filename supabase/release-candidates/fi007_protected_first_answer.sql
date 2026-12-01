@@ -90,6 +90,27 @@ $$;
 revoke all on function fi007_private.lock_binding(jsonb) from public, anon, authenticated;
 grant execute on function fi007_private.lock_binding(jsonb) to service_role;
 
+-- Read-only recovery. No job claim or provider call on page reload.
+create function public.fi007_read_first_answer(p_binding jsonb)
+returns jsonb language plpgsql security invoker set search_path=''
+as $
+declare j fi007_private.first_answer_jobs%rowtype;
+begin
+ if not fi007_private.lock_binding(p_binding) then return jsonb_build_object('status','unavailable'); end if;
+ select * into j from fi007_private.first_answer_jobs x
+   where x.user_id=(p_binding->>'userId')::uuid and x.course_id=p_binding->>'courseId'
+     and x.question_id=p_binding->>'questionId' and x.attempt_id=(p_binding->>'attemptId')::uuid
+     and x.revision=(p_binding->>'revision')::bigint and x.content_fingerprint=p_binding->>'contentFingerprint'
+     and x.pack_version=p_binding->>'packVersion' and x.method=p_binding->>'method';
+ if not found then return jsonb_build_object('status','ready'); end if;
+ if j.result is not null then return j.result; end if;
+ if j.lease_until<=clock_timestamp() then return jsonb_build_object('status','review_required'); end if;
+ return jsonb_build_object('status','processing');
+end;
+$;
+revoke all on function public.fi007_read_first_answer(jsonb) from public, anon, authenticated;
+grant execute on function public.fi007_read_first_answer(jsonb) to service_role;
+
 create function public.fi007_claim_first_answer(p_binding jsonb)
 returns jsonb language plpgsql security invoker set search_path=''
 as $$
