@@ -4,6 +4,7 @@ import { markFirstAnswer, eligiblePack } from "../_shared/fi007/mark-first-answe
 import { createFi007Repository } from "../_shared/fi007/supabase-repository.mjs"
 import { matchesSyntheticAnswer, syntheticMarker } from "../_shared/fi007/synthetic-marker.mjs"
 import { learnerResult } from "../_shared/fi007/learner-result.mjs"
+import { createOpenAiSyntheticMarker } from "../_shared/fi007/openai-synthetic-marker.mjs"
 
 const headers={
  "Access-Control-Allow-Origin":"*",
@@ -27,6 +28,12 @@ Deno.serve(async req=>{
   if(Deno.env.get("REVISION_FI007_SYNTHETIC")!=="1"||u.protocol!=="http:"||
      !["kong","supabase_kong_revision","localhost","127.0.0.1"].includes(u.hostname))return unavailable()
  }catch{return unavailable()}
+ const provider=Deno.env.get("REVISION_FI007_SYNTHETIC_PROVIDER")??"fixture"
+ if(!["fixture","openai"].includes(provider))return unavailable()
+ // An explicit local operator flag and separate server-side secret are required;
+ // normal CI and hosted deployments have neither. Never fall back to a fake mark.
+ const providerKey=provider==="openai"?Deno.env.get("FI007_OPENAI_API_KEY"):undefined
+ if(provider==="openai"&&!providerKey)return unavailable()
  const authorization=req.headers.get("Authorization")
  const anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
  if(!authorization?.startsWith("Bearer ")||!anon||!service)return reply({status:"unavailable"},401)
@@ -57,9 +64,9 @@ Deno.serve(async req=>{
      Date.parse(row.expires_at)<=Date.now()||!matchesSyntheticAnswer(pack.id,row.first_answer_text))return unavailable()
   const binding={...bindingBase,revision:input.revision,contentFingerprint:input.contentFingerprint,
    packVersion:pack.version,method:"fi007-holistic-pilot-v1",expiresAt:row.expires_at}
-  if(action==="status")return reply(learnerResult(await store.read(binding),pack.maxMark))
+  if(action==="status")return reply(learnerResult(await store.read(binding),pack.maxMark,provider))
   const result=await markFirstAnswer({mode:"synthetic",actor:{userId:user.id,permanent:true,synthetic:true},input,
-    store,marker:syntheticMarker})
-  return reply(learnerResult(result,pack.maxMark))
+    store,marker:provider==="openai"?createOpenAiSyntheticMarker({apiKey:providerKey}):syntheticMarker})
+  return reply(learnerResult(result,pack.maxMark,provider))
  }catch{return unavailable()}
 })
