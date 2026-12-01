@@ -20,6 +20,7 @@ export function createFi007Repository(userClient,serviceClient,actorId) {
    return one(userClient.from('lf05_written_attempts').select('user_id,course_id,question_id,attempt_id,revision,phase,draft_text,first_answer_text,content_fingerprint,submitted_at,expires_at')
     .eq('user_id',actorId).eq('course_id',b.courseId).eq('question_id',b.questionId).eq('attempt_id',b.attemptId));
   },
+  async read(b){if(!owns(b))return {status:'unavailable'};return rpc('fi007_read_first_answer',{p_binding:b});},
   async claim(_key,b){if(!owns(b))return {status:'denied'};return rpc('fi007_claim_first_answer',{p_binding:b});},
   async complete(_key,lease,result,b){if(!owns(b))return false;return (await rpc('fi007_complete_first_answer',{p_binding:b,p_lease:lease,p_result:result}))===true;}
  };
