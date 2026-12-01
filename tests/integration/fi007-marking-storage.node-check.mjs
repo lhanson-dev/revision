@@ -56,10 +56,13 @@ test('actual Supabase RPC atomic claim, owner scope, reload, stale lease and scr
   // Membership may only be created by privileged local SQL; never seed real accounts.
   psql("insert into fi007_private.synthetic_members(user_id,expires_at) values ('"+a.id+"',now()+interval '1 hour')");
   assert.equal(await store.isSyntheticMember(a.id),true);
+  assert.deepEqual(await store.read(binding),{status:'ready'});
+  assert.equal(psql("select count(*) from fi007_private.first_answer_jobs where user_id='"+a.id+"'"),'0');
   assert.equal(await outsider.isSyntheticMember(b.id),false);
   assert.deepEqual(await mark({actor:b.actor,store:outsider}),{status:'unavailable'});
   assert.equal(await outsider.loadAttempt(binding),null);
   for(const client of [a.client,b.client,createClient(url,anon,{auth})]){
+    assert.ok((await client.rpc('fi007_read_first_answer',{p_binding:binding})).error,'No browser may directly read protected jobs');
     assert.ok((await client.rpc('fi007_claim_first_answer',{p_binding:binding})).error,'No browser may claim jobs');
     assert.ok((await client.rpc('fi007_complete_first_answer',{p_binding:binding,p_lease:crypto.randomUUID(),p_result:{status:'marked',mark:16}})).error,'No browser may write marks');
     assert.ok((await client.rpc('fi007_synthetic_member',{p_user_id:a.id})).error,'No browser may probe membership');
@@ -68,6 +71,7 @@ test('actual Supabase RPC atomic claim, owner scope, reload, stale lease and scr
   assert.ok(simultaneous.some(x=>x.status==='marked'));assert.ok(simultaneous.every(x=>['marked','processing'].includes(x.status)));
   assert.equal(calls,2,'Exactly two assessments despite two requests');
   const recovered=await mark({store:createFi007Repository(a.client,admin,a.id)});
+  assert.deepEqual(await store.read(binding),recovered);
   assert.equal(recovered.status,'marked');assert.equal(recovered.mark,14);assert.equal(calls,2);
   assert.equal(psql("select count(*) from fi007_private.first_answer_jobs where user_id='"+a.id+"'"),'1');
   assert.equal(await store.complete('ignored',crypto.randomUUID(),recovered,binding),false);
@@ -78,6 +82,8 @@ test('actual Supabase RPC atomic claim, owner scope, reload, stale lease and scr
   const other=await submit(a,pack,answer);
   const claim=await store.claim('ignored',other.binding);assert.equal(claim.status,'acquired');
   psql("update fi007_private.first_answer_jobs set lease_until=now()-interval '1 second' where attempt_id='"+other.input.attemptId+"'");
+  assert.deepEqual(await store.read(other.binding),{status:'review_required'});
+  assert.equal(psql("select count(*) from fi007_private.first_answer_jobs where attempt_id='"+other.input.attemptId+"' and result is null"),'1','Read-only recovery must not mutate an abandoned job');
   const expired=await mark({input:other.input});
   assert.deepEqual(expired,{status:'review_required',reason:'assessment_unavailable',mark:null});
   assert.equal(calls,2);assert.equal(await store.complete('ignored',claim.lease,recovered,other.binding),false);
