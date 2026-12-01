@@ -6,6 +6,7 @@ import { establishStudentExperience, completeStudentFirstUse } from '../../src/s
 import { addLearnerCourse } from '../../src/services/courses/learner-course-service'
 
 const enabled = process.env.REVISION_FI007_BROWSER_INTEGRATION === '1'
+const realProvider = process.env.REVISION_FI007_BROWSER_OPENAI === '1'
 const url = process.env.SUPABASE_URL ?? ''
 const anon = process.env.SUPABASE_ANON_KEY ?? ''
 const service = process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''
@@ -19,7 +20,8 @@ const psql = (sql: string) => execFileSync('psql',['-X','-v','ON_ERROR_STOP=1','
 
 test('FI-007 isolated real learner route marks saved answer, recovers result and preserves outsider self-review', async ({page}) => {
   test.skip(!enabled, 'Isolated synthetic FI-007 browser integration only')
-  test.setTimeout(90000)
+  test.setTimeout(realProvider ? 240000 : 90000)
+  if (realProvider && test.info().retry !== 0) throw Error('Paid provider test must never retry')
   if(url!=='http://127.0.0.1:54321'||!anon||!service)throw Error('Only local disposable database allowed')
   const auth={persistSession:false,autoRefreshToken:false}
   const admin=createClient(url,service,{auth})
@@ -88,22 +90,35 @@ test('FI-007 isolated real learner route marks saved answer, recovers result and
     expect((await invoke(outsider.client,{...body,action:'mark'})).data).toEqual({status:'unavailable'})
     expect((await invoke(owner.client,{...body,action:'mark',answer:'forged'})).data).toEqual({status:'unavailable'})
     await button.click()
-    await expect(area.getByText('14 / 16 marks')).toBeVisible({timeout:20000})
+    await expect(area.getByText(realProvider ? /^\d+ \/ 16 marks$/ : '14 / 16 marks')).toBeVisible({timeout:realProvider ? 120000 : 20000})
     await expect(area.getByRole('heading',{name:'How to improve'})).toBeVisible()
     await expect(area.getByText(/Synthetic engineering test only/)).toBeVisible()
     const saved=await invoke(owner.client,body)
     expect(saved.error).toBeNull()
-    expect(saved.data).toMatchObject({status:'marked',mark:14,maxMark:16,synthetic:true})
+    expect(saved.data).toMatchObject({status:'marked',maxMark:16,synthetic:true})
+    expect(Number.isInteger(saved.data.mark)).toBe(true)
+    expect(saved.data.mark).toBeGreaterThanOrEqual(0)
+    expect(saved.data.mark).toBeLessThanOrEqual(16)
+    if (!realProvider) expect(saved.data.mark).toBe(14)
+    const markLabel = saved.data.mark + ' / 16 marks'
+    // Prove durable result provider identity and two separate response IDs.
+    const providerProof = psql("select (result->>'modelVersion' ~ '^gpt-5[.]6-terra(-[0-9]{4}-[0-9]{2}-[0-9]{2})?$' and jsonb_array_length(result->'requestIds')=2 and result->'requestIds'->>0 <> result->'requestIds'->>1 and result->'requestIds'->>0 like 'resp_%' and result->'requestIds'->>1 like 'resp_%') from fi007_private.first_answer_jobs where user_id='"+owner.id+"'")
+    expect(providerProof).toBe(realProvider ? 't' : 'f')
+    if (realProvider) {
+      const replay = await invoke(owner.client,{...body,action:'mark'})
+      expect(replay.error).toBeNull()
+      expect(replay.data).toEqual(saved.data)
+    }
     expect(saved.data).not.toHaveProperty('requestIds')
     expect(psql("select count(*) from fi007_private.first_answer_jobs where user_id='"+owner.id+"'")).toBe('1')
     await page.reload()
     await expect(area.getByRole('heading',{name:'Practise an extended answer'})).toBeVisible()
     await area.getByRole('combobox',{name:'Question'}).selectOption(questionId)
-    await expect(area.getByText('14 / 16 marks')).toBeVisible({timeout:20000})
+    await expect(area.getByText(markLabel)).toBeVisible({timeout:20000})
     expect(psql("select count(*) from fi007_private.first_answer_jobs where user_id='"+owner.id+"'")).toBe('1')
     await area.getByRole('button',{name:'Finish review and delete saved answer text'}).click()
     await expect(area.getByText(/Your raw answer has been deleted/)).toBeVisible()
-    await expect(area.getByText('14 / 16 marks')).toHaveCount(0)
+    await expect(area.getByText(markLabel)).toHaveCount(0)
     expect(psql("select count(*) from fi007_private.first_answer_jobs where user_id='"+owner.id+"'")).toBe('0')
     expect((await invoke(owner.client,body)).data).toEqual({status:'unavailable'})
     // An ordinary learner can still submit and read existing guidance, but cannot invoke the synthetic marker.
