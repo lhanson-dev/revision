@@ -28,7 +28,7 @@ test('R1-13 exact supported Plan Start keeps the chosen course/topic and treatme
   } else {
     expect(treatment).toMatch(/^(Quick check|Flashcards|Exam practice)$/)
     await expect(page).toHaveURL(/#\/courses\/[^/]+(?:\/components\/[^/]+)?\/(?:practice\/[^/]+|exam-prep)$/)
-    if (treatment === 'Exam practice') await expect(page.locator('.home-focused-activity')).toBeVisible()
+    if (treatment === 'Exam practice') await expect(page.locator('.exam-prep-activity')).toBeVisible()
     else await expect(page.locator('.practice-activity')).toBeVisible()
     expect(offered).toContain(treatment)
   }
