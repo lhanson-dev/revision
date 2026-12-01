@@ -283,24 +283,6 @@ jobs:
         uses: supabase/setup-cli@v1
         with:
           version: 2.111.0
-      - name: Generate FI-007 migration for isolated replay only
-        run: |
-          set -euo pipefail
-          supabase migration new --help
-          supabase migration new fi007_protected_first_answer
-          candidate="$(find supabase/migrations -maxdepth 1 -name '*_fi007_protected_first_answer.sql')"
-          test -n "$candidate"
-          test -f "$candidate"
-          cp supabase/release-candidates/fi007_protected_first_answer.sql "$candidate"
-          echo "Generated FI-007 migration: $candidate"
-          mkdir -p .artifacts/fi007-migration
-          cp "$candidate" .artifacts/fi007-migration/
-      - name: Retain CLI-generated migration candidate
-        uses: actions/upload-artifact@v4
-        with:
-          name: fi007-generated-migration-${{ github.run_id }}
-          path: .artifacts/fi007-migration/
-          if-no-files-found: error
       - name: Start isolated Supabase test stack and replay migrations
         run: supabase start
       - name: Export isolated Supabase client credentials
@@ -394,7 +376,8 @@ jobs:
       - name: Serve protected Edge Functions from repository source
         run: |
           set -euo pipefail
-          nohup supabase functions serve > /tmp/revision-edge-functions.log 2>&1 &
+          printf '%s\n' 'REVISION_FI007_SYNTHETIC=1' > /tmp/revision-fi007-local.env
+          nohup supabase functions serve --env-file /tmp/revision-fi007-local.env > /tmp/revision-edge-functions.log 2>&1 &
           echo $! > /tmp/revision-edge-functions.pid
           ready=false
           for attempt in $(seq 1 60); do
@@ -443,6 +426,12 @@ jobs:
           local_lf05_psql 'GRANT SELECT ON public.lf05_written_questions TO service_role;'
           trap 'local_lf05_psql "REVOKE SELECT ON public.lf05_written_questions FROM service_role;"' EXIT
           npx playwright test tests/e2e/lf05-all39-authenticated-a4.spec.ts --project=desktop --workers=1
+      - name: Exercise actual written-answer marking and recovery in isolated learner app
+        env:
+          REVISION_BROWSER_DB_INTEGRATION: '1'
+          REVISION_FI007_BROWSER_INTEGRATION: '1'
+          VITE_FI007_SYNTHETIC: '1'
+        run: npx playwright test tests/e2e/fi007-written-marking-a4.spec.ts --project=desktop --workers=1
       - name: Stop isolated Supabase test stack
         if: always()
         run: |
