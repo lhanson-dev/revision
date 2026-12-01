@@ -3,9 +3,10 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createSupabaseEvidenceStore, recordLearningEvidence } from '../services/progress/learning-evidence-service'
 import { createCalculationEvidence, createFlashcardEvidence, createMultipleChoiceEvidence } from './practice-evidence'
 import { authoredCalculationForTask, authoredFlashcardsForTask, authoredQuestionsForTask, supportedActivityMinutes, type HomeTask } from './home-task'
-import { Button, Icon, Status, PracticeActivityWorkspace, PracticeBarTitle, PracticeFlashcardView, accentStyle } from './ui'
+import { Button, Status, PracticeActivityWorkspace, PracticeBarTitle, PracticeFlashcardView, accentStyle } from './ui'
 import { resolveSubjectIdentity } from './subject-palette'
 import { ExamSimulator } from './ExamSimulator'
+import { ExamPrepActivityFrame } from './ExamPrepActivityFrame'
 import type { LearningEvidence } from '../engine/evidence/evidence'
 import { resolveHomeExamQuestion } from './home-exam-question'
 import { focusedActivityCount } from './focused-activity-dose'
@@ -32,7 +33,7 @@ function evidenceId(prefix: string) {
   return `${prefix}-${crypto.randomUUID()}`
 }
 
-export function HomeFocusedActivity({ client, userId, task, programme, backLabel = 'Home', onBack, onFinish }: HomeFocusedActivityProps) {
+export function HomeFocusedActivity({ client, userId, task, programme, onBack, onFinish }: HomeFocusedActivityProps) {
   const [showAnswer, setShowAnswer] = useState(false)
   const [selectedOption, setSelectedOption] = useState<number | null>(null)
   // An uncertain write must always retry the original MCQ selection, never a new answer.
@@ -328,29 +329,16 @@ export function HomeFocusedActivity({ client, userId, task, programme, backLabel
       onBack={onBack} onFinish={onFinish} />
   )
 
+  const identity = resolveSubjectIdentity(task.subjectId, task.subjectName)
   return (
-    <section className="home-focused-activity" aria-labelledby="home-focused-activity-title" data-subject-accent={task.subjectAccent}>
-      <Button variant="tertiary" className="home-focused-back" onClick={completed && task.activityType === 'exam-question' ? onFinish : onBack}><Icon name="arrow-right" size="inline" className="home-focused-back-icon" /> Back to {backLabel}</Button>
-      <section className="home-focused-card">
-        <header className="home-focused-heading">
-          <div className="home-focused-labels">
-            <span className="home-subject-chip">{task.subjectName}</span>
-            <span className="home-neutral-chip">Recommended session · about {actualMinutes} min</span>
-          </div>
-          <h1 id="home-focused-activity-title">{task.topicLabel}</h1>
-          <p>{task.courseLabel}</p>
-          {focused && task.source === 'planner' && actualMinutes !== task.estimatedMinutes && (
-            <p role="status">This topic has about {actualMinutes} minutes of supported practice. Your original {task.estimatedMinutes}-minute plan allocation is unchanged.</p>
-          )}
-        </header>
-
-        {error && <Status tone="error">{error}</Status>}
-
-        {task.activityType === 'exam-question' && examTarget && (
-          <ExamSimulator key={examTarget.questionId} exam={examTarget.exam} moduleId={examTarget.moduleId} saving={saving} saveError={error} onRecordEvidence={saveExamEvidence} autoStart="untimed" preferredQuestionId={examTarget.questionId} />
-        )}
-        {task.activityType === 'exam-question' && !examTarget && <Status tone="warning">An assured exam question for this course and topic is not available yet. No activity or result has been recorded. Return to Exam Prep to choose another activity.</Status>}
-      </section>
-    </section>
+    <ExamPrepActivityFrame label={`Exam question: ${task.topicLabel}`} title={task.topicLabel}
+      eyebrow="Untimed paper practice" detail={`${task.courseLabel} · Recommended session · about ${actualMinutes} min`}
+      style={accentStyle(identity.hue)} onBack={completed ? onFinish : onBack} backDisabled={saving}>
+      {error && <Status tone="error">{error}</Status>}
+      {task.activityType === 'exam-question' && examTarget && (
+        <ExamSimulator key={examTarget.questionId} exam={examTarget.exam} moduleId={examTarget.moduleId} saving={saving} saveError={error} onRecordEvidence={saveExamEvidence} autoStart="untimed" preferredQuestionId={examTarget.questionId} />
+      )}
+      {task.activityType === 'exam-question' && !examTarget && <Status tone="warning">An assured exam question for this course and topic is not available yet. No activity or result has been recorded. Return to Exam Prep to choose another activity.</Status>}
+    </ExamPrepActivityFrame>
   )
 }
