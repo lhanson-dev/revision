@@ -93,7 +93,7 @@ grant execute on function fi007_private.lock_binding(jsonb) to service_role;
 -- Read-only recovery. No job claim or provider call on page reload.
 create function public.fi007_read_first_answer(p_binding jsonb)
 returns jsonb language plpgsql security invoker set search_path=''
-as $
+as $fi007_read$
 declare j fi007_private.first_answer_jobs%rowtype;
 begin
  if not fi007_private.lock_binding(p_binding) then return jsonb_build_object('status','unavailable'); end if;
@@ -107,7 +107,7 @@ begin
  if j.lease_until<=clock_timestamp() then return jsonb_build_object('status','review_required'); end if;
  return jsonb_build_object('status','processing');
 end;
-$;
+$fi007_read$;
 revoke all on function public.fi007_read_first_answer(jsonb) from public, anon, authenticated;
 grant execute on function public.fi007_read_first_answer(jsonb) to service_role;
 
