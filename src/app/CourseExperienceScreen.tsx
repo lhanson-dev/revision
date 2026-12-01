@@ -15,7 +15,8 @@ import { ExamPrepSection } from './ExamPrepSection'
 import { Lf05WrittenPracticePanel } from './Lf05WrittenPracticePanel'
 import { ExamSimulator } from './ExamSimulator'
 import { HomeFocusedActivity } from './HomeFocusedActivity'
-import type { HomeTask } from './home-task'
+import { fallbackHomeTasks, authoredQuestionsForTask, authoredFlashcardsForTask, type HomeTask } from './home-task'
+import { resolveHomeExamQuestion } from './home-exam-question'
 import { FocusedLearningWorkspace } from './FocusedLearningWorkspace'
 import { LearnReadingWorkspace } from './LearnReadingWorkspace'
 import type { GuidedMethodRepair } from './practice-repair'
@@ -56,6 +57,7 @@ type CourseExperienceScreenProps = {
   practiceTopicId?: string | null
   focusedActivity?: HomeTask | null
   onCloseFocusedActivity?: () => void
+  onStartRecommendedActivity?: (task: HomeTask) => void
   onOpenCourses: () => void
   onOpenCourseSection: (courseId: string, section: CourseSection) => void
   onOpenModuleSection: (courseId: string, moduleId: string, section: PaperSection) => void
@@ -262,6 +264,7 @@ export function CourseExperienceScreen({
   practiceTopicId,
   focusedActivity,
   onCloseFocusedActivity,
+  onStartRecommendedActivity,
   onOpenCourses,
   onOpenCourseSection,
   onOpenModuleSection,
@@ -412,6 +415,12 @@ export function CourseExperienceScreen({
     const recommendation = state.recommendation
     const recommendationTopic = state.recommendationTopic
     const recommendationSection: CourseSection = recommendation?.activity === 'exam-question' ? 'exam-prep' : 'practice'
+    // Keep the already selected course-local recommendation; do not manufacture a Plan commitment.
+    const recommendedTask = fallbackHomeTasks([state], [resolved], 1)[0]
+    const supportedTask = recommendedTask && (recommendedTask.activityType === 'flashcards' ? authoredFlashcardsForTask(recommendedTask).length > 0
+      : recommendedTask.activityType === 'quick-check' ? authoredQuestionsForTask(recommendedTask).length > 0
+      : recommendedTask.activityType === 'exam-question' ? Boolean(resolveHomeExamQuestion(recommendedTask, [resolved])) : false) ? recommendedTask : null
+    const canStart = Boolean(supportedTask && onStartRecommendedActivity)
     const nextExam = findNextCourseExam(examAssessments, course, catalogue, memberships)
     const { hue } = resolveSubjectIdentity(subject.id, subject.name)
     const understanding = understandingCounts([state])
@@ -429,7 +438,7 @@ export function CourseExperienceScreen({
                 eyebrow="REV’s advice"
                 title="Your next useful step"
                 reason={recommendation && recommendationTopic ? `${recommendationHeading(recommendationTopic.shortTitle, recommendation.activity)}. ${recommendationCopy(recommendation)}` : 'Start with a short Practice activity and I’ll use what you show me to help guide the next step.'}
-                primaryAction={sections.includes(recommendationSection) ? { label: recommendation ? `Start ${activityLabel(recommendation.activity).toLowerCase()}` : 'Start Practice', onClick: () => onOpenCourseSection(course.id, recommendationSection) } : undefined}
+                primaryAction={sections.includes(recommendationSection) ? { label: canStart && recommendation ? `Start ${activityLabel(recommendation.activity).toLowerCase()}` : `Open ${recommendationSection === 'exam-prep' ? 'Exam Prep' : 'Practice'}`, onClick: () => { if (supportedTask && onStartRecommendedActivity) onStartRecommendedActivity(supportedTask); else onOpenCourseSection(course.id, recommendationSection) } } : undefined}
               />
             </div>
             <section className="course-overview-summary" aria-labelledby="course-overview-summary-heading">
