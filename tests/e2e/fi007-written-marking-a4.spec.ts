@@ -71,14 +71,19 @@ test('FI-007 isolated real learner route marks saved answer, recovers result and
     await expect(area.getByText('Last change confirmed saved')).toBeVisible()
     await expect(area.getByRole('button',{name:'Mark my answer'})).toHaveCount(0)
     await area.getByRole('button',{name:'Submit first answer and unlock guidance'}).click()
-    const button=area.getByRole('button',{name:'Mark my answer'})
-    await expect(button).toBeVisible({timeout:20000})
+    await expect(area.getByText('First answer submitted and locked.',{exact:false})).toBeVisible()
     const row=await owner.client.from('lf05_written_attempts').select('*').eq('question_id',questionId).single()
     expect(row.error).toBeNull()
     const a=row.data
     expect(a.first_answer_text).toBe(essay)
     const body={action:'status',attemptId:a.attempt_id,questionId,revision:a.revision,contentFingerprint:a.content_fingerprint}
-    expect((await invoke(owner.client,body)).data).toEqual({status:'ready'})
+    // Separate actual Edge Function readiness from browser presentation failure.
+    expect(psql("select has_table_privilege('service_role','public.lf05_written_questions','SELECT')")).toBe('t')
+    const readiness=await invoke(owner.client,body)
+    expect(readiness.error,'Authenticated marking endpoint transport must succeed').toBeNull()
+    expect(readiness.data,'Authorised exact submitted fixture must be eligible').toEqual({status:'ready'})
+    const button=area.getByRole('button',{name:'Mark my answer'})
+    await expect(button).toBeVisible({timeout:20000})
     expect(psql("select count(*) from fi007_private.first_answer_jobs where user_id='"+owner.id+"'")).toBe('0')
     expect((await invoke(outsider.client,{...body,action:'mark'})).data).toEqual({status:'unavailable'})
     expect((await invoke(owner.client,{...body,action:'mark',answer:'forged'})).data).toEqual({status:'unavailable'})

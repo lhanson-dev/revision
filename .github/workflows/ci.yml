@@ -416,16 +416,18 @@ jobs:
           npx playwright test tests/e2e/lf05-psychology-paper3-saved-options-a4.spec.ts --project=desktop --workers=1
           # Read-only 39-item source catalogue and real signed-in learner A4
           # against isolated localhost Supabase; clean synthetic users afterward.
-          # Grant only local read access to service_role and revoke on exit.
-          # Fixed loopback database target; do not use hosted environment URLs.
+          # FI-007 migration now owns this service-role source read privilege.
+          # Do not revoke a durable grant after the catalogue rehearsal:
+          # the invoker marking RPC needs it for its source row-lock check.
+          # The entire isolated stack is destroyed at the end of this job.
           local_lf05_psql() {
             PGHOST=127.0.0.1 PGPORT=54322 PGDATABASE=postgres PGUSER=postgres \
               PGPASSWORD=postgres PGSSLMODE=disable \
-              psql -X -v ON_ERROR_STOP=1 -q -c "$1"
+              psql -X -v ON_ERROR_STOP=1 -qAt -c "$1"
           }
-          local_lf05_psql 'GRANT SELECT ON public.lf05_written_questions TO service_role;'
-          trap 'local_lf05_psql "REVOKE SELECT ON public.lf05_written_questions FROM service_role;"' EXIT
+          test "$(local_lf05_psql "SELECT has_table_privilege('service_role','public.lf05_written_questions','SELECT');")" = t
           npx playwright test tests/e2e/lf05-all39-authenticated-a4.spec.ts --project=desktop --workers=1
+          test "$(local_lf05_psql "SELECT has_table_privilege('service_role','public.lf05_written_questions','SELECT');")" = t
       - name: Exercise actual written-answer marking and recovery in isolated learner app
         env:
           REVISION_BROWSER_DB_INTEGRATION: '1'
