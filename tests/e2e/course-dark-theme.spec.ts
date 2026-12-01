@@ -215,6 +215,15 @@ test('course overview uses the governed REV feature treatment and semantic dark 
   await revDialog.getByRole('button', { name: 'Close Ask REV' }).click()
   await expect(revDialog).toHaveCount(0)
 
+  // The exact recommendation is already open inside the course, without re-selection.
+  await advice.getByRole('button', { name: /^Start quick check$/i }).click()
+  await expect(page).toHaveURL(/#\/courses\/aqa%3Aaqa-as%3A7131\/practice\/[^/]+$/)
+  const quickCheck = page.locator('.practice-activity')
+  await expect(quickCheck.locator('.practice-question')).toBeVisible()
+  await expect(quickCheck.getByRole('button', { name: 'Pick an answer to check' })).toBeVisible()
+  await expect(page.locator('.home-focused-activity')).toHaveCount(0)
+  await quickCheck.getByRole('button', { name: 'Back to practice', exact: true }).click()
+  await expect(page).toHaveURL(/#\/courses\/aqa%3Aaqa-as%3A7131\/practice\/[^/]+$/)
   await clickNavigation(page, 'AQA AS Business Exam Prep')
   await expect(page.getByRole('heading', { name: 'Business', exact: true, level: 1 })).toBeVisible()
 
