@@ -354,6 +354,8 @@ jobs:
           supabase test db supabase/tests/private-admission-assurance.test.sql
       - name: Run authenticated persistence and reload integration assurance
         run: npx vitest run tests/integration/supabase-persistence.test.ts
+      - name: Run FI-007 real isolated marking job assurance
+        run: node --test tests/integration/fi007-marking-storage.node-check.mjs
       # The Supabase CLI pulls the Edge runtime from public ECR, whose anonymous
       # data quota is shared across GitHub runners and can refuse the pull
       # ("toomanyrequests"). Pre-load the same tag from GHCR (or Docker Hub) and
@@ -374,7 +376,8 @@ jobs:
       - name: Serve protected Edge Functions from repository source
         run: |
           set -euo pipefail
-          nohup supabase functions serve > /tmp/revision-edge-functions.log 2>&1 &
+          printf '%s\n' 'REVISION_FI007_SYNTHETIC=1' > /tmp/revision-fi007-local.env
+          nohup supabase functions serve --env-file /tmp/revision-fi007-local.env > /tmp/revision-edge-functions.log 2>&1 &
           echo $! > /tmp/revision-edge-functions.pid
           ready=false
           for attempt in $(seq 1 60); do
@@ -413,16 +416,24 @@ jobs:
           npx playwright test tests/e2e/lf05-psychology-paper3-saved-options-a4.spec.ts --project=desktop --workers=1
           # Read-only 39-item source catalogue and real signed-in learner A4
           # against isolated localhost Supabase; clean synthetic users afterward.
-          # Grant only local read access to service_role and revoke on exit.
-          # Fixed loopback database target; do not use hosted environment URLs.
+          # FI-007 migration now owns this service-role source read privilege.
+          # Do not revoke a durable grant after the catalogue rehearsal:
+          # the invoker marking RPC needs it for its source row-lock check.
+          # The entire isolated stack is destroyed at the end of this job.
           local_lf05_psql() {
             PGHOST=127.0.0.1 PGPORT=54322 PGDATABASE=postgres PGUSER=postgres \
               PGPASSWORD=postgres PGSSLMODE=disable \
-              psql -X -v ON_ERROR_STOP=1 -q -c "$1"
+              psql -X -v ON_ERROR_STOP=1 -qAt -c "$1"
           }
-          local_lf05_psql 'GRANT SELECT ON public.lf05_written_questions TO service_role;'
-          trap 'local_lf05_psql "REVOKE SELECT ON public.lf05_written_questions FROM service_role;"' EXIT
+          test "$(local_lf05_psql "SELECT has_table_privilege('service_role','public.lf05_written_questions','SELECT');")" = t
           npx playwright test tests/e2e/lf05-all39-authenticated-a4.spec.ts --project=desktop --workers=1
+          test "$(local_lf05_psql "SELECT has_table_privilege('service_role','public.lf05_written_questions','SELECT');")" = t
+      - name: Exercise actual written-answer marking and recovery in isolated learner app
+        env:
+          REVISION_BROWSER_DB_INTEGRATION: '1'
+          REVISION_FI007_BROWSER_INTEGRATION: '1'
+          VITE_FI007_SYNTHETIC: '1'
+        run: npx playwright test tests/e2e/fi007-written-marking-a4.spec.ts --project=desktop --workers=1
       - name: Stop isolated Supabase test stack
         if: always()
         run: |
