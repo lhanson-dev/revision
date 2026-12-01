@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import type { AnswerConfidence } from '../engine/evidence/evidence'
 import type { CalculationPracticeQuestion } from './practice-questions'
 import type { HomeTask } from './home-task'
-import { Button, Status } from './ui'
+import { Button, Status, FeedbackBar, PracticeActivityWorkspace, PracticeBarTitle, PracticeCalculationView, accentStyle } from './ui'
+import { resolveSubjectIdentity } from './subject-palette'
 
 type Props = {
   task: HomeTask
@@ -18,7 +19,6 @@ type Props = {
   completionPending: boolean
   onRetryCompletion: () => void
   finishedBooking: ReactNode
-  backLabel: string
   onBack: () => void
   onFinish: () => void
 }
@@ -29,55 +29,31 @@ type Props = {
 export function HomeCalculationCheck({
   task, question, typedAnswer, attemptConfidence, onTypedAnswer, onCheck, result, saving, error,
   completed, completionPending, onRetryCompletion, finishedBooking,
-  backLabel, onBack, onFinish,
+  onBack, onFinish,
 }: Props) {
-  const cannotCheck = (confidence: AnswerConfidence) => saving || completionPending || !typedAnswer.trim()
-    || (attemptConfidence !== null && attemptConfidence !== confidence)
+  const identity = resolveSubjectIdentity(task.subjectId, task.subjectName)
   return (
-    <main className="dashboard screen-dashboard home-focused-activity" aria-labelledby="home-focused-activity-title" data-subject-accent={task.subjectAccent}>
-      <Button variant="tertiary" className="home-focused-back" onClick={onBack}>Back to {backLabel}</Button>
-      <section className="home-focused-card">
-        <header className="home-focused-heading">
-          <p className="eyebrow">{task.courseLabel} · Calculation recheck</p>
-          <h1 id="home-focused-activity-title">{task.topicLabel}</h1>
-          <p>This checks one final number, not your working or method.</p>
-        </header>
-        {error && <Status tone="error">{error}</Status>}
-        <div className="home-focused-practice">
-          <h2>{question.prompt}</h2>
-          {question.context && <p>{question.context}</p>}
-          {question.table && <div className="home-focused-answer"><strong>{question.table.title}</strong>
-            <table><thead><tr>{question.table.columns.map((column, index) => <th key={index} scope="col">{column}</th>)}</tr></thead>
-              <tbody>{question.table.rows.map((row, index) => <tr key={index}>{row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody></table>
-          </div>}
-          {!result ? (
-            <>
-              <label htmlFor="home-calculation-entry">Your final number {question.unit ? `(${question.unit})` : ''}</label>
-              <input id="home-calculation-entry" value={typedAnswer} onChange={event => onTypedAnswer(event.currentTarget.value)}
-                inputMode="decimal" autoComplete="off" disabled={saving || completionPending || attemptConfidence !== null} />
-              {attemptConfidence && !saving
-                ? <p role="status">The first save was not confirmed. Retry the same answer and confidence to protect your recorded progress.</p>
-                : <p>How sure are you? Choose your confidence to check and save this answer.</p>}
-              <div className="home-focused-actions">
-                <Button variant="secondary" disabled={cannotCheck('guess')} onClick={() => onCheck('guess')}>Guessing</Button>
-                <Button variant="secondary" disabled={cannotCheck('fairly')} onClick={() => onCheck('fairly')}>Fairly sure</Button>
-                <Button disabled={cannotCheck('certain')} onClick={() => onCheck('certain')}>Certain</Button>
-              </div>
-            </>
-          ) : (
-            <div className="home-focused-result" role="status">
-              <p className="eyebrow">Answer saved</p>
-              <h3>{result.correct ? 'Correct final number' : 'Not the expected final number'}</h3>
-              <p>Your answer: {result.typed}. Published answer: {question.answerText}.</p>
-              {question.workings && <div className="home-focused-answer"><strong>Worked answer</strong><p>{question.workings}</p></div>}
-              {completed && <p>This single result does not establish mastery or verify your working.</p>}
-              {finishedBooking}
-              {completed && <Button onClick={onFinish}>Back to today’s plan</Button>}
-            </div>
-          )}
+    <PracticeActivityWorkspace label={`Practice: ${task.topicLabel}, calculation recheck`} subjectMark={identity.mark}
+      accentStyle={accentStyle(identity.hue)} onClose={saving ? () => {} : onBack}
+      bar={<PracticeBarTitle title={`${task.topicLabel} · Calculation recheck`} />}>
+      {error && <Status tone="error">{error}</Status>}
+      <PracticeCalculationView eyebrow="Question 1" level={question.level} marksLabel={`${question.marks} ${question.marks === 1 ? 'mark' : 'marks'}`}
+        context={question.context} table={question.table} prompt={question.prompt} answer={typedAnswer} onAnswerChange={onTypedAnswer}
+        unitLabel={question.unit} result={result ? result.correct ? 'right' : 'wrong' : null}
+        locked={Boolean(result) || completionPending} answerLocked={attemptConfidence !== null}
+        showConfidence={!result && Boolean(typedAnswer.trim())} retryConfidence={attemptConfidence} onConfidence={onCheck} busy={saving} />
+      {attemptConfidence && !result && !saving && <p role="status">The first save was not confirmed. Retry the same answer and confidence to protect your recorded progress.</p>}
+      {result && <div className="practice-feedback-region" aria-live="polite">
+        <p className="ui-eyebrow">Answer saved</p>
+        <FeedbackBar tone={result.correct ? 'correct' : 'wrong'} title={result.correct ? 'Correct final number' : 'Not the expected final number'}
+          picked={`Your answer: ${result.typed}. Published answer: ${question.answerText}.`}
+          explanation={question.workings ? `Worked answer\n${question.workings}` : 'This checks one final number, not your working or method.'}
+          note="This single result does not establish mastery or verify your working.">
           {completionPending && <Button disabled={saving} onClick={onRetryCompletion}>Retry confirming Plan completion</Button>}
-        </div>
-      </section>
-    </main>
+          {completed && <Button onClick={onFinish}>Back to Practice</Button>}
+        </FeedbackBar>
+        {finishedBooking}
+      </div>}
+    </PracticeActivityWorkspace>
   )
 }

@@ -1,6 +1,10 @@
-## Issue #864 — first candidate slice (not released)
+## Issue #864 — remaining planner launch consolidation (candidate)
 
-Home and Plan flashcard Starts route to the exact active course/component Practice topic and immediately render the shared PracticeActivityWorkspace and PracticeFlashcardView. The in-memory owner-scoped task retains exact planner card IDs, dose, evidence retry identity and explicit booking completion. Closing refreshes course evidence; reload returns to ordinary Practice rather than replaying a stale recommendation. Other focused activity types still use their prior entry points and remain open under #864. No schema changes. Exact-head CI and signed-in visual review remain required.
+Home, Plan and Ask REV route supported activities directly into the active course: Learn, Practice (flashcards, quick checks and calculations), or Exam Prep (the exact eligible untimed exam question via the existing simulator). The task and its recommendation identity remain owner- and route-scoped in memory. No scoring, schema or planner selection changes. Returning from focused work refreshes the owning course section. Shared question/calculation presentation and regression coverage are part of this candidate; wider entry-point and personalised visual acceptance remain tracked by #864.
+
+## Issue #864 — flashcard slice (PR #865, deployed 25 November 2026)
+
+Home, Plan and Ask REV flashcard Starts route to the exact active course/component Practice topic and immediately render the shared PracticeActivityWorkspace and PracticeFlashcardView. The in-memory owner-scoped task retains exact planner card IDs, dose, evidence retry identity and explicit booking completion. Closing refreshes course evidence; reload returns to ordinary Practice rather than replaying a stale recommendation. Other focused activity types still use their prior entry points and remain open under #864. No schema changes. Exact-head CI and signed-in visual review remain required.
 
 # Returning Student Home Implementation
 
