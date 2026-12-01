@@ -283,6 +283,24 @@ jobs:
         uses: supabase/setup-cli@v1
         with:
           version: 2.111.0
+      - name: Generate FI-007 migration for isolated replay only
+        run: |
+          set -euo pipefail
+          supabase migration new --help
+          supabase migration new fi007_protected_first_answer
+          candidate="$(find supabase/migrations -maxdepth 1 -name '*_fi007_protected_first_answer.sql')"
+          test -n "$candidate"
+          test -f "$candidate"
+          cp supabase/release-candidates/fi007_protected_first_answer.sql "$candidate"
+          echo "Generated FI-007 migration: $candidate"
+          mkdir -p .artifacts/fi007-migration
+          cp "$candidate" .artifacts/fi007-migration/
+      - name: Retain CLI-generated migration candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: fi007-generated-migration-${{ github.run_id }}
+          path: .artifacts/fi007-migration/
+          if-no-files-found: error
       - name: Start isolated Supabase test stack and replay migrations
         run: supabase start
       - name: Export isolated Supabase client credentials
@@ -354,6 +372,8 @@ jobs:
           supabase test db supabase/tests/private-admission-assurance.test.sql
       - name: Run authenticated persistence and reload integration assurance
         run: npx vitest run tests/integration/supabase-persistence.test.ts
+      - name: Run FI-007 real isolated marking job assurance
+        run: node --test tests/integration/fi007-marking-storage.node-check.mjs
       # The Supabase CLI pulls the Edge runtime from public ECR, whose anonymous
       # data quota is shared across GitHub runners and can refuse the pull
       # ("toomanyrequests"). Pre-load the same tag from GHCR (or Docker Hub) and
