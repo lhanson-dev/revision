@@ -24,3 +24,7 @@ For verified saved Practice and exam work, the exact existing `SavedWork.actionL
 ## Documentation impact and release scope
 
 The normative composition rule is `20-brand-and-experience/Learner Design System.md` §19, updated in the same PR. This file and `INDEX.md` locate the implementation. Issue #760 tracks the change; prior PR #754 technical notes and historical approvals remain intact. No ADR is necessary for this scoped presentation change. Production is unchanged until the eventual PR passes assurance, receives separate visual approval and separate PR-specific Founder merge approval, then successfully deploys.
+
+## Issue #864 — direct recommendation Start candidate
+
+The existing REV hero retains its approved layout and course-local recommendation. Where the exact supported task can be resolved it uses the same course-anchored activity launcher as Home/Plan/Ask REV; otherwise its action explicitly opens the appropriate section. Section spotlights and verified saved-work links are unchanged. No new recommendation engine or planned commitment is introduced.

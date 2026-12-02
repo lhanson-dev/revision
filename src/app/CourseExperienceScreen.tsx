@@ -12,7 +12,11 @@ import {
 import { CourseHeader, courseSectionLabels as sectionLabels } from './CourseHeader'
 import { loadSavedWork, type SavedWork } from './saved-work'
 import { ExamPrepSection } from './ExamPrepSection'
+import { Lf05WrittenPracticePanel } from './Lf05WrittenPracticePanel'
 import { ExamSimulator } from './ExamSimulator'
+import { HomeFocusedActivity } from './HomeFocusedActivity'
+import { fallbackHomeTasks, authoredQuestionsForTask, authoredFlashcardsForTask, type HomeTask } from './home-task'
+import { resolveHomeExamQuestion } from './home-exam-question'
 import { FocusedLearningWorkspace } from './FocusedLearningWorkspace'
 import { LearnReadingWorkspace } from './LearnReadingWorkspace'
 import type { GuidedMethodRepair } from './practice-repair'
@@ -51,6 +55,9 @@ type CourseExperienceScreenProps = {
   learnPageId?: string | null
   guidedRepair?: GuidedMethodRepair | null
   practiceTopicId?: string | null
+  focusedActivity?: HomeTask | null
+  onCloseFocusedActivity?: () => void
+  onStartRecommendedActivity?: (task: HomeTask) => void
   onOpenCourses: () => void
   onOpenCourseSection: (courseId: string, section: CourseSection) => void
   onOpenModuleSection: (courseId: string, moduleId: string, section: PaperSection) => void
@@ -255,6 +262,9 @@ export function CourseExperienceScreen({
   learnPageId,
   guidedRepair,
   practiceTopicId,
+  focusedActivity,
+  onCloseFocusedActivity,
+  onStartRecommendedActivity,
   onOpenCourses,
   onOpenCourseSection,
   onOpenModuleSection,
@@ -405,6 +415,12 @@ export function CourseExperienceScreen({
     const recommendation = state.recommendation
     const recommendationTopic = state.recommendationTopic
     const recommendationSection: CourseSection = recommendation?.activity === 'exam-question' ? 'exam-prep' : 'practice'
+    // Keep the already selected course-local recommendation; do not manufacture a Plan commitment.
+    const recommendedTask = fallbackHomeTasks([state], [resolved], 1)[0]
+    const supportedTask = recommendedTask && (recommendedTask.activityType === 'flashcards' ? authoredFlashcardsForTask(recommendedTask).length > 0
+      : recommendedTask.activityType === 'quick-check' ? authoredQuestionsForTask(recommendedTask).length > 0
+      : recommendedTask.activityType === 'exam-question' ? Boolean(resolveHomeExamQuestion(recommendedTask, [resolved])) : false) ? recommendedTask : null
+    const canStart = Boolean(supportedTask && onStartRecommendedActivity)
     const nextExam = findNextCourseExam(examAssessments, course, catalogue, memberships)
     const { hue } = resolveSubjectIdentity(subject.id, subject.name)
     const understanding = understandingCounts([state])
@@ -422,7 +438,7 @@ export function CourseExperienceScreen({
                 eyebrow="REV’s advice"
                 title="Your next useful step"
                 reason={recommendation && recommendationTopic ? `${recommendationHeading(recommendationTopic.shortTitle, recommendation.activity)}. ${recommendationCopy(recommendation)}` : 'Start with a short Practice activity and I’ll use what you show me to help guide the next step.'}
-                primaryAction={sections.includes(recommendationSection) ? { label: recommendation ? `Start ${activityLabel(recommendation.activity).toLowerCase()}` : 'Start Practice', onClick: () => onOpenCourseSection(course.id, recommendationSection) } : undefined}
+                primaryAction={sections.includes(recommendationSection) ? { label: canStart && recommendation ? `Start ${activityLabel(recommendation.activity).toLowerCase()}` : `Open ${recommendationSection === 'exam-prep' ? 'Exam Prep' : 'Practice'}`, onClick: () => { if (supportedTask && onStartRecommendedActivity) onStartRecommendedActivity(supportedTask); else onOpenCourseSection(course.id, recommendationSection) } } : undefined}
               />
             </div>
             <section className="course-overview-summary" aria-labelledby="course-overview-summary-heading">
@@ -450,11 +466,11 @@ export function CourseExperienceScreen({
 
         {section === 'learn' && <div className="paper-section-content"><LearnReadingWorkspace adapter={adapter} pageId={learnPageId} guidedRepair={guidedRepair} onOpenPage={onOpenLearnPage} onOpenPractice={onOpenPracticeTopic} onOpenRev={onOpenRev} reviewedPages={reviewedPages.filter(item => item.courseId === course.id && item.moduleId === adapter.manifest.id).map(item => item.pageId)} onMarkReviewed={(pageId, topicId) => saveReviewedPage(adapter, pageId, topicId)} /></div>}
 
-        {section === 'practice' && <div className="paper-section-content"><FocusedLearningWorkspace key={`course-practice-${practiceTopicId ?? 'default'}`} adapter={practiceAdapter} section="practice" preferredTopicId={practiceTopicId} topicProgress={topicProgressFor(state)} lastAnsweredAt={lastAnsweredByContent(state.evidence)} flashcardRatings={lastFlashcardRatings(state.evidence)} onOpenLearnPage={onOpenLearnPage} recommendation={recommendation?.activity === 'exam-question' ? null : recommendation} saving={savingEvidence} saveError={saveError} onRecordEvidence={saveLearningEvidence} checkpointContext={{ client, userId, courseId: course.id }} savedPracticeTopics={savedWork.filter(item => item.kind === 'practice' && item.courseId === course.id && item.moduleId === practiceAdapter.manifest.id && item.topicId).map(item => ({ id: item.topicId!, detail: item.detail }))} savedPracticeStatus={savedStatus} onRetrySavedTopics={() => { setSavedStatus('loading'); setSavedRefresh(value => value + 1) }} contextLabel={label} includeExamQuestions={false} />{sections.includes('exam-prep') && <div className="cross-section-next"><div><strong>Ready for exam-specific work?</strong><span>Paper formats, written exam questions and full simulations are inside Exam Prep.</span></div><Button onClick={() => onOpenCourseSection(course.id, 'exam-prep')}>Go to Exam Prep</Button></div>}</div>}
+        {section === 'practice' && <div className="paper-section-content">{focusedActivity && focusedActivity.activityType !== 'exam-question' && focusedActivity.courseId === course.id && focusedActivity.topicId === practiceTopicId && focusedActivity.adapter.manifest.id === practiceAdapter.manifest.id && onCloseFocusedActivity ? <HomeFocusedActivity key={focusedActivity.id} client={client} userId={userId} task={focusedActivity} programme={[resolved]} backLabel="Practice" onBack={() => { onCloseFocusedActivity(); window.location.reload() }} onFinish={() => { onCloseFocusedActivity(); window.location.reload() }} /> : <FocusedLearningWorkspace key={`course-practice-${practiceTopicId ?? 'default'}`} adapter={practiceAdapter} section="practice" preferredTopicId={practiceTopicId} topicProgress={topicProgressFor(state)} lastAnsweredAt={lastAnsweredByContent(state.evidence)} flashcardRatings={lastFlashcardRatings(state.evidence)} onOpenLearnPage={onOpenLearnPage} recommendation={recommendation?.activity === 'exam-question' ? null : recommendation} saving={savingEvidence} saveError={saveError} onRecordEvidence={saveLearningEvidence} checkpointContext={{ client, userId, courseId: course.id }} savedPracticeTopics={savedWork.filter(item => item.kind === 'practice' && item.courseId === course.id && item.moduleId === practiceAdapter.manifest.id && item.topicId).map(item => ({ id: item.topicId!, detail: item.detail }))} savedPracticeStatus={savedStatus} onRetrySavedTopics={() => { setSavedStatus('loading'); setSavedRefresh(value => value + 1) }} contextLabel={label} includeExamQuestions={false} renderWrittenPractice={(onAvailable, onSafeToLeave) => <Lf05WrittenPracticePanel context={{client,userId,courseId:course.id}} preferredTopicId={practiceTopicId} onAvailabilityChange={onAvailable} onSafeToLeaveChange={onSafeToLeave} />} />}{sections.includes('exam-prep') && <div className="cross-section-next"><div><strong>Ready for exam-specific work?</strong><span>Paper formats, written exam questions and full simulations are inside Exam Prep.</span></div><Button onClick={() => onOpenCourseSection(course.id, 'exam-prep')}>Go to Exam Prep</Button></div>}</div>}
 
-        {section === 'exam-prep' && <div className="paper-section-content"><ExamPrepSection course={course} state={state} subjectId={subject.id} subjectName={subject.name} nextExam={examDateStatus === 'ready' ? nextExam : null} saving={savingEvidence} saveError={saveError} onRecordEvidence={saveLearningEvidence} checkpointContext={examRecoveryEnabled ? {
+        {section === 'exam-prep' && <div className="paper-section-content">{focusedActivity?.activityType === 'exam-question' && focusedActivity.courseId === course.id && onCloseFocusedActivity ? <HomeFocusedActivity key={focusedActivity.id} client={client} userId={userId} task={focusedActivity} programme={[resolved]} backLabel="Exam Prep" onBack={() => { onCloseFocusedActivity(); window.location.reload() }} onFinish={() => { onCloseFocusedActivity(); window.location.reload() }} /> : <><ExamPrepSection course={course} state={state} subjectId={subject.id} subjectName={subject.name} nextExam={examDateStatus === 'ready' ? nextExam : null} saving={savingEvidence} saveError={saveError} onRecordEvidence={saveLearningEvidence} lf05Context={{client,userId,courseId:course.id}} checkpointContext={examRecoveryEnabled ? {
           client, userId, courseId: course.id, retentionDays: 14, timerPolicy: 'pause-on-interruption',
-        } : undefined} /></div>}
+        } : undefined} /></>}</div>}
 
         {section === 'progress' && <div className="paper-section-content">
           <ProgressPanel client={client} userId={userId} catalogue={catalogue} memberships={memberships} states={[state]} programmeCourse={resolved} topics={topics} onAction={() => onOpenHome()} />
@@ -500,10 +516,10 @@ export function CourseExperienceScreen({
         onOpenSavedWork={onOpenSavedWork} onRetry={() => { setSavedStatus('loading'); setSavedRefresh(value => value + 1) }} />
       </div>}
       {section === 'learn' && <div className="paper-section-content"><LearnReadingWorkspace adapter={adapter} pageId={learnPageId} guidedRepair={guidedRepair} onOpenPage={onOpenLearnPage} onOpenPractice={onOpenPracticeTopic} onOpenRev={onOpenRev} reviewedPages={reviewedPages.filter(item => item.courseId === course.id && item.moduleId === adapter.manifest.id).map(item => item.pageId)} onMarkReviewed={(pageId, topicId) => saveReviewedPage(adapter, pageId, topicId)} /></div>}
-      {section === 'practice' && <div className="paper-section-content"><FocusedLearningWorkspace key={`module-practice-${practiceTopicId ?? 'default'}`} adapter={practiceAdapter} section="practice" topicProgress={topicProgressFor(state)} lastAnsweredAt={lastAnsweredByContent(state.evidence)} flashcardRatings={lastFlashcardRatings(state.evidence)} onOpenLearnPage={onOpenLearnPage} recommendation={recommendation} saving={savingEvidence} saveError={saveError} onRecordEvidence={saveLearningEvidence} checkpointContext={{ client, userId, courseId: course.id }} savedPracticeTopics={savedWork.filter(item => item.kind === 'practice' && item.courseId === course.id && item.moduleId === adapter.manifest.id && item.topicId).map(item => ({ id: item.topicId!, detail: item.detail }))} savedPracticeStatus={savedStatus} onRetrySavedTopics={() => { setSavedStatus('loading'); setSavedRefresh(value => value + 1) }} contextLabel={`${label} ${paperLabel(adapter)}`} includeExamQuestions={true} /></div>}
-      {section === 'exam-prep' && <div className="paper-section-content"><FocusedLearningWorkspace adapter={adapter} section="exam-prep" recommendation={recommendation?.activity === 'exam-question' ? recommendation : null} saving={savingEvidence} saveError={saveError} onRecordEvidence={saveLearningEvidence} contextLabel={`${label} ${paperLabel(adapter)}`} />{adapter.listExams().map((exam) => <section className="exam-simulator-section" aria-label={`${adapter.manifest.paper.name} simulator`} key={exam.id}><ExamSimulator exam={exam} moduleId={adapter.manifest.id} saving={savingEvidence} saveError={saveError} onRecordEvidence={saveLearningEvidence} checkpointContext={examRecoveryEnabled ? {
+      {section === 'practice' && <div className="paper-section-content">{focusedActivity && focusedActivity.activityType !== 'exam-question' && focusedActivity.courseId === course.id && focusedActivity.topicId === practiceTopicId && focusedActivity.adapter.manifest.id === practiceAdapter.manifest.id && onCloseFocusedActivity ? <HomeFocusedActivity key={focusedActivity.id} client={client} userId={userId} task={focusedActivity} programme={[resolved]} backLabel="Practice" onBack={() => { onCloseFocusedActivity(); window.location.reload() }} onFinish={() => { onCloseFocusedActivity(); window.location.reload() }} /> : <FocusedLearningWorkspace key={`module-practice-${practiceTopicId ?? 'default'}`} adapter={practiceAdapter} section="practice" topicProgress={topicProgressFor(state)} lastAnsweredAt={lastAnsweredByContent(state.evidence)} flashcardRatings={lastFlashcardRatings(state.evidence)} onOpenLearnPage={onOpenLearnPage} recommendation={recommendation} saving={savingEvidence} saveError={saveError} onRecordEvidence={saveLearningEvidence} checkpointContext={{ client, userId, courseId: course.id }} savedPracticeTopics={savedWork.filter(item => item.kind === 'practice' && item.courseId === course.id && item.moduleId === adapter.manifest.id && item.topicId).map(item => ({ id: item.topicId!, detail: item.detail }))} savedPracticeStatus={savedStatus} onRetrySavedTopics={() => { setSavedStatus('loading'); setSavedRefresh(value => value + 1) }} contextLabel={`${label} ${paperLabel(adapter)}`} includeExamQuestions={true} />}</div>}
+      {section === 'exam-prep' && <div className="paper-section-content">{focusedActivity?.activityType === 'exam-question' && focusedActivity.courseId === course.id && onCloseFocusedActivity ? <HomeFocusedActivity key={focusedActivity.id} client={client} userId={userId} task={focusedActivity} programme={[resolved]} backLabel="Exam Prep" onBack={() => { onCloseFocusedActivity(); window.location.reload() }} onFinish={() => { onCloseFocusedActivity(); window.location.reload() }} /> : <><FocusedLearningWorkspace adapter={adapter} section="exam-prep" recommendation={recommendation?.activity === 'exam-question' ? recommendation : null} saving={savingEvidence} saveError={saveError} onRecordEvidence={saveLearningEvidence} contextLabel={`${label} ${paperLabel(adapter)}`} />{adapter.listExams().map((exam) => <section className="exam-simulator-section" aria-label={`${adapter.manifest.paper.name} simulator`} key={exam.id}><ExamSimulator exam={exam} moduleId={adapter.manifest.id} saving={savingEvidence} saveError={saveError} onRecordEvidence={saveLearningEvidence} checkpointContext={examRecoveryEnabled ? {
           client, userId, courseId: course.id, retentionDays: 14, timerPolicy: 'pause-on-interruption',
-        } : undefined} /></section>)}</div>}
+        } : undefined} /></section>)}</>}</div>}
       {section === 'progress' && <div className="paper-section-content"><ProgressPanel client={client} userId={userId} catalogue={catalogue} memberships={memberships} states={[state]} programmeCourse={resolved} topics={topics} onAction={() => onOpenHome()} /></div>}
     </main>
   )
