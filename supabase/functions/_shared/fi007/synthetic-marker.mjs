@@ -24,3 +24,19 @@ export const syntheticMarker={async assess(payload){
  improvement:'Synthetic engineering result: this tests the presentation of an improvement action.',
  findings:payload.question.criteria.map(c=>({id:c.id,status:'partial',reason:'Synthetic transport control only.',evidenceIds:['S1']}))}};
 }};
+
+ // One separate exact synthetic improvement; never accepted as a first answer.
+ export const improvementSuffix = " A trial should compare the two sites using the same demand period, so a fall in late orders is less likely to reflect seasonal demand rather than changed leadership.";
+ export function matchesSyntheticImprovement(questionId,first,improved){
+  return questionId==='BUS-LF05-02-16' && matchesSyntheticAnswer(questionId,first) && improved===first+improvementSuffix;
+ }
+ export function createSyntheticImprovementMarker(first){
+  return {async assess(payload){
+   if(!matchesSyntheticImprovement(payload.question.id,first,payload.answer))throw Error('Unapproved improvement fixture');
+   return {status:'completed',requestId:crypto.randomUUID(),modelVersion:'synthetic-engineering-fixture-v1',
+    candidate:{reviewId:payload.reviewId,mark:15,level:4,evidenceIds:['S1'],
+    rationale:'Synthetic improvement result: a separate assisted response was assessed.',
+    improvement:'Synthetic fixture: practise a different question independently next.',
+    findings:payload.question.criteria.map(c=>({id:c.id,status:'partial',reason:'Synthetic transport control only.',evidenceIds:['S1']}))}};
+  }};
+ }
