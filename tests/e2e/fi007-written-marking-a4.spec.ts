@@ -139,8 +139,8 @@ test('FI-007 isolated real learner route marks saved answer, recovers result and
       await expect(area.getByRole('textbox',{name:'Saved assisted answer'})).toHaveValue(improved)
     }
     await area.getByRole('button',{name:'Finish review and delete saved answer text'}).click()
-    expect(psql("select count(*) from fi007_private.improvement_jobs")).toBe('0')
     await expect(area.getByText(/Your raw answer has been deleted/)).toBeVisible()
+    expect(psql("select count(*) from fi007_private.improvement_jobs")).toBe('0')
     await expect(area.getByText(markLabel)).toHaveCount(0)
     expect(psql("select count(*) from fi007_private.first_answer_jobs where user_id='"+owner.id+"'")).toBe('0')
     expect((await invoke(owner.client,body)).data).toEqual({status:'unavailable'})
