@@ -4,6 +4,7 @@ import { markFirstAnswer, eligiblePack } from "../_shared/fi007/mark-first-answe
 import { createFi007Repository } from "../_shared/fi007/supabase-repository.mjs"
 import { matchesSyntheticAnswer, syntheticMarker } from "../_shared/fi007/synthetic-marker.mjs"
 import { learnerResult } from "../_shared/fi007/learner-result.mjs"
+import { markImprovement } from "../_shared/fi007/mark-improvement.mjs"
 import { createOpenAiSyntheticMarker } from "../_shared/fi007/openai-synthetic-marker.mjs"
 
 const headers={
@@ -48,14 +49,16 @@ Deno.serve(async req=>{
   const store=createFi007Repository(userClient,serviceClient,user.id)
   if(!await store.isSyntheticMember(user.id))return unavailable()
   const raw=await req.text()
-  if(raw.length>2048)return unavailable()
+  if(raw.length>34000)return unavailable()
   const body=JSON.parse(raw)
-  if(!body||Object.keys(body).sort().join(",")!=="action,attemptId,contentFingerprint,questionId,revision"||
-     !["status","mark"].includes(body.action)||typeof body.questionId!=="string"||!ids.has(body.questionId)||
+  const improve=body?.action==="improvement_mark"
+  if(!body||Object.keys(body).sort().join(",")!==(improve?"action,answer,attemptId,contentFingerprint,questionId,revision":"action,attemptId,contentFingerprint,questionId,revision")||
+     (improve&&(typeof body.answer!=="string"||body.answer.length>30000))||
+     !["status","mark","improvement_status","improvement_mark"].includes(body.action)||typeof body.questionId!=="string"||!ids.has(body.questionId)||
      typeof body.attemptId!=="string"||!uuid.test(body.attemptId)||
      typeof body.contentFingerprint!=="string"||!/^[a-f0-9]{64}$/.test(body.contentFingerprint)||
      !Number.isInteger(body.revision)||body.revision<2||body.revision>2147483647)return unavailable()
-  const {action,...input}=body
+  const {action,answer,...input}=body
   const pack=await eligiblePack(await store.loadQuestion(input.questionId))
   if(!pack)return unavailable()
   const bindingBase={userId:user.id,courseId:pack.courseId,questionId:pack.id,attemptId:input.attemptId}
@@ -65,6 +68,22 @@ Deno.serve(async req=>{
   const binding={...bindingBase,revision:input.revision,contentFingerprint:input.contentFingerprint,
    packVersion:pack.version,method:"fi007-holistic-pilot-v1",expiresAt:row.expires_at}
   if(action==="status")return reply(learnerResult(await store.read(binding),pack.maxMark,provider))
+  if(action==="improvement_status"||action==="improvement_mark"){
+   if(provider!=="fixture"||pack.id!=="BUS-LF05-02-16")return unavailable()
+   const invoke=async(p_action:string,p_answer:string|null=null,p_lease:string|null=null,p_result:unknown=null)=>{
+    const {data,error}=await serviceClient.rpc("fi007_improvement",{p_binding:binding,p_action,p_answer,p_lease,p_result})
+    if(error)throw Error("Improvement unavailable")
+    return data
+   }
+   const state=action==="improvement_status"?await invoke("read"):await markImprovement({pack,first:row.first_answer_text,answer,store:invoke})
+   if(state?.status==="ready")return reply({status:"ready"})
+   if(state?.status==="processing"&&typeof state.answer==="string")return reply({status:"processing",answer:state.answer})
+   if(state?.status==="saved"&&typeof state.answer==="string"){
+    const result=learnerResult(state.result,pack.maxMark,provider)
+    if(result.status==="marked"||result.status==="review_required")return reply({status:"saved",answer:state.answer,result,assisted:true})
+   }
+   return unavailable()
+  }
   const result=await markFirstAnswer({mode:"synthetic",actor:{userId:user.id,permanent:true,synthetic:true},input,
     store,marker:provider==="openai"?createOpenAiSyntheticMarker({apiKey:providerKey}):syntheticMarker})
   return reply(learnerResult(result,pack.maxMark,provider))

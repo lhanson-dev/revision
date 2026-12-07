@@ -49,3 +49,30 @@ export async function requestFi007Marking(ctx: Lf05Context, q: Lf05Question, a: 
     return unavailable
   }
 }
+
+const improvementSchema=z.discriminatedUnion('status',[
+ z.object({status:z.literal('unavailable')}).strict(),
+ z.object({status:z.literal('ready')}).strict(),
+ z.object({status:z.literal('processing'),answer:z.string().max(30000)}).strict(),
+ z.object({status:z.literal('saved'),answer:z.string().max(30000),assisted:z.literal(true),result:responseSchema}).strict(),
+])
+export type Fi007Improvement=z.infer<typeof improvementSchema>
+export async function requestFi007Improvement(ctx:Lf05Context,q:Lf05Question,a:Lf05Attempt,answer?:string):Promise<Fi007Improvement>{
+ if(!fi007SyntheticEnabled()||q.id!=='BUS-LF05-02-16'||!fi007QuestionSupported(q)||a.phase!=='submitted'||
+ a.user_id!==ctx.userId||a.course_id!==ctx.courseId||q.course_id!==ctx.courseId||a.question_id!==q.id||
+ a.content_fingerprint!==q.content_fingerprint||!Number.isFinite(Date.parse(a.expires_at))||Date.parse(a.expires_at)<=Date.now())return unavailable
+ try{
+  const {data,error}=await ctx.client.functions.invoke('fi007-written-marking',{body:{
+   action:answer===undefined?'improvement_status':'improvement_mark',questionId:q.id,attemptId:a.attempt_id,
+   revision:a.revision,contentFingerprint:q.content_fingerprint,...(answer===undefined?{}:{answer}),
+  }})
+  if(error)return unavailable
+  const parsed=improvementSchema.safeParse(data)
+  if(!parsed.success)return unavailable
+  if(parsed.data.status==='saved'){
+   const result=parseFi007Result(parsed.data.result,q.marks_style)
+   if(result.status!=='marked'&&result.status!=='review_required')return unavailable
+  }
+  return parsed.data
+ }catch{return unavailable}
+}

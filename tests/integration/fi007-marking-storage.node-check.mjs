@@ -6,6 +6,8 @@ import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'node:fs';
 import { createFi007Repository } from '../../supabase/functions/_shared/fi007/supabase-repository.mjs';
 import { markFirstAnswer,questionFingerprint,METHOD } from '../../supabase/functions/_shared/fi007/mark-first-answer.mjs';
+import { markImprovement } from '../../supabase/functions/_shared/fi007/mark-improvement.mjs';
+import { syntheticMarker, improvementSuffix, createSyntheticImprovementMarker } from '../../supabase/functions/_shared/fi007/synthetic-marker.mjs';
 import { packs } from '../../supabase/functions/_shared/fi007/business-packs.mjs';
 
 const url=process.env.SUPABASE_URL,anon=process.env.SUPABASE_ANON_KEY,service=process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -94,5 +96,57 @@ test('actual Supabase RPC atomic claim, owner scope, reload, stale lease and scr
   assert.equal(psql("select count(*) from fi007_private.first_answer_jobs where user_id='"+a.id+"'"),'0','Deleting attempt cascades job removal');
  }finally{
   for(const id of users)check(await admin.auth.admin.deleteUser(id));
+ }
+});
+
+test('assisted improvement RPC is service-only, separate, concurrent-safe and scrubbed with parent',async()=>{
+ const start=users.length;
+ try{
+  const a=await user('improve-owner'),b=await user('improve-outsider');
+  const store=createFi007Repository(a.client,admin,a.id);
+  const pack=packs.find(p=>p.id==='BUS-LF05-02-16'),first=packet.cases.find(c=>c.reviewId==='R02').response,answer=first+improvementSuffix;
+  const {input,binding,keys}=await submit(a,pack,first);
+  const invoke=async(p_action,p_answer=null,p_lease=null,p_result=null)=>check(await admin.rpc('fi007_improvement',{p_binding:binding,p_action,p_answer,p_lease,p_result}));
+  psql("insert into fi007_private.synthetic_members(user_id,expires_at) values ('"+a.id+"',now()+interval '1 hour')");
+  assert.deepEqual(await invoke('read'),{status:'unavailable'},'Must have a marked parent');
+  for(const client of [a.client,b.client,createClient(url,anon,{auth})]){
+   for(const action of ['read','claim','complete'])assert.ok((await client.rpc('fi007_improvement',{p_binding:binding,p_action:action,p_answer:answer})).error);
+  }
+  const initial=await markFirstAnswer({mode:'synthetic',actor:a.actor,input,store,marker:syntheticMarker});
+  assert.equal(initial.status,'marked');
+  assert.deepEqual(await invoke('read'),{status:'ready'});
+  assert.deepEqual(await invoke('claim','arbitrary'),{status:'unavailable'});
+  let calls=0;
+  const delegate=createSyntheticImprovementMarker(first),marker={async assess(payload,phase){calls++;return delegate.assess(payload,phase)}};
+  const run=()=>markImprovement({pack,first,answer,store:invoke,marker});
+  const concurrent=await Promise.all([run(),run()]);
+  assert.ok(concurrent.some(x=>x.status==='saved'));
+  assert.ok(concurrent.every(x=>['processing','saved'].includes(x.status)));
+  assert.equal(calls,2);
+  const saved=await invoke('read');
+  assert.equal(saved.result.mark,15);assert.equal(saved.answer,answer);
+  assert.deepEqual(await run(),saved);assert.equal(calls,2);
+  assert.deepEqual(await store.read(binding),initial);
+  const original=check(await a.client.from('lf05_written_attempts').select('first_answer_text,revision').match(keys).single());
+  assert.deepEqual(original,{first_answer_text:first,revision:3});
+  psql("update fi007_private.synthetic_members set expires_at=now()-interval '1 second' where user_id='"+a.id+"'");
+  assert.deepEqual(await invoke('read'),{status:'unavailable'});
+  assert.deepEqual(await run(),{status:'unavailable'});assert.equal(calls,2);
+  psql("update fi007_private.synthetic_members set expires_at=now()+interval '1 hour' where user_id='"+a.id+"'");
+  const other=await submit(a,pack,first);
+  const otherInitial=await markFirstAnswer({mode:'synthetic',actor:a.actor,input:other.input,store,marker:syntheticMarker});
+  assert.equal(otherInitial.status,'marked');
+  const otherInvoke=async(p_action,p_answer=null,p_lease=null,p_result=null)=>check(await admin.rpc('fi007_improvement',{p_binding:other.binding,p_action,p_answer,p_lease,p_result}));
+  const claim=await otherInvoke('claim',answer);assert.equal(claim.status,'acquired');
+  psql("update fi007_private.improvement_jobs set lease_until=now()-interval '1 second' where lease='"+claim.lease+"'");
+  assert.deepEqual(await otherInvoke('read'),{status:'saved',answer,result:{status:'review_required'}});
+  assert.deepEqual(await otherInvoke('claim',answer),{status:'saved',answer,result:{status:'review_required'}});
+  assert.deepEqual(await otherInvoke('complete',null,claim.lease,saved.result),{status:'unavailable'});
+  check(await a.client.from('lf05_written_attempts').delete().match(other.keys).select('attempt_id').single());
+  check(await a.client.from('lf05_written_attempts').update({revision:4,phase:'completed',first_answer_text:'',draft_text:''}).match(keys).select('phase').single());
+  assert.equal(psql('select count(*) from fi007_private.improvement_jobs'),'0');
+  assert.deepEqual(await invoke('read'),{status:'unavailable'});
+ }finally{
+  for(const id of users.splice(start))check(await admin.auth.admin.deleteUser(id));
  }
 });
