@@ -108,6 +108,7 @@ Use this file to find the governing source before substantive work.
 - Release-lineage recovery checkpoints / current recovery invariant → `docs/technical/Release Lineage Recovery Checkpoint.md`
 - Fifth governed release-lineage recovery after the 2026-10-05 GitHub Actions incident → `decisions/ADR-0030-fifth-release-lineage-recovery-after-github-actions-incident.md`
 - Subscription billing target / Stripe provider boundary / webhook-reconciliation model → `docs/technical/Subscription Billing Architecture.md`
+- Issue #698 Business §3.7.2 six distinct financial-ratio methods and 12 original independently entered final-number candidates (educational A2/A3 HOLD; WS5 learner evidence pending) → `docs/technical/Issue 698 Business 3.7.2 Financial Ratio Practice.md`
 - Issue #698 Business Paper 1 essay choice and paper-time guidance correction, with remaining review limits → `docs/technical/Issue 698 Business Paper Choice and Pacing Guidance.md`
 - Practice typed final-number one-mark assessment scope and legacy method-mark integrity fix → `docs/technical/Practice Typed Calculation Mark Integrity.md`
 - Issue #698 Business break-even/network diagram method, published unscored construction drills and assurance limits → `docs/technical/Issue 698 Business Graph and Network Construction Practice.md`
