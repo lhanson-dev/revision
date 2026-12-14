@@ -79,6 +79,7 @@ describe('#703 Psychology AQA 7182 sign-test: source-to-FI-001 bounded learning 
     const { first, second } = available()
     const exact = { ...first, exactInteger: false, exactNumber: true }
     const miss = saved(exact, exact.expected - 0.25, '2026-11-12T10:00:00.000Z')
+    if (miss.source !== 'calculation') throw new Error('Expected saved calculation evidence')
     expect(findSkillRecheckOpportunities([exact, second], [miss], topicId, [moduleId], [nodeId]))
       .toMatchObject([{ specItemId: skill, need: 'missed', freshQuestionId: second.id }])
     expect(findSkillRecheckOpportunities([exact, second], [{ ...miss, correct: true }], topicId, [moduleId], [nodeId])).toEqual([])
