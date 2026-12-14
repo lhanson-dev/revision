@@ -7,7 +7,6 @@ import { loadLearnExposures } from '../services/progress/learn-exposure-service'
 import { loadSavedWork, type SavedWork } from './saved-work'
 import { createCourseLearningState, createModuleLearningState, type ModuleLearningState } from './catalogue-model'
 import { homeActivityLabel, supportedActivityMinutes, type HomeTask } from './home-task'
-import { HomeFocusedActivity } from './HomeFocusedActivity'
 import { adaptersForProgramme, type LearnerProgrammeCourse } from './learner-programme'
 import { type CourseSection } from './navigation'
 import { buildPlannerSnapshot } from './planner-model'
@@ -88,7 +87,6 @@ export function PlannerHomeScreen({
   const [learningStates, setLearningStates] = useState<ModuleLearningState[]>([])
   const [setup, setSetup] = useState<Awaited<ReturnType<typeof loadPlannerSetup>> | null>(null)
   const [plannedSessions, setPlannedSessions] = useState<PlannedSession[] | null>(null)
-  const [activeTask, setActiveTask] = useState<HomeTask | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
   const [notNow, setNotNow] = useState<NotNowRecord | null>(() => readNotNow(userId))
   const [planNote, setPlanNote] = useState('')
@@ -238,7 +236,7 @@ export function PlannerHomeScreen({
       return
     }
     await recordTaskStart(task)
-    setActiveTask(task)
+    onStartLearnTask(task)
   }
 
   function startPlanRow(row: PlanItem) {
@@ -274,8 +272,6 @@ export function PlannerHomeScreen({
   const selectedPlanRows = outstandingRows.slice(0, 3)
   const bookedFocused = Boolean(firstTask?.sessionId && (firstTask.activityType === 'quick-check' || firstTask.activityType === 'flashcards'))
   const immediateMinutes = firstTask ? supportedActivityMinutes(firstTask) : 0
-  if (activeTask) return <HomeFocusedActivity client={client} userId={userId} task={activeTask} programme={programme}
-    onBack={() => setActiveTask(null)} onFinish={() => { setActiveTask(null); retryHome() }} />
 
   if (programme.length === 0) return (
     <main className="dashboard screen-dashboard home-v3" aria-label="Home">
