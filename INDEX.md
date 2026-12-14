@@ -245,6 +245,7 @@ Use this file to find the governing source before substantive work.
 - Shared course content vs paper/component placement → `10-product-governance/Course Content and Assessment Component Placement.md`
 - Candidate product features / prioritisation backlog → `10-product-governance/backlog/Product Feature Backlog.md` (non-authoritative until promoted)
 - Issue #698 Business source-mapped published independent second scored questions for market share, capacity, payables and critical path (candidate; independent educational review pending) → `docs/technical/Issue 698 Business Published Independent Recheck Supply.md`
+- Issue #703 PR #843 bounded Psychology sign-test statistic S trusted independent A2 educational reviewer (reviewer infrastructure ONLY, no content approval or student change) → `docs/technical/Issue 703 Psychology Sign Test Independent A2 Reviewer.md`
 - Issue #703 course-local and global Progress share the same FI-001 scheduled next action, with exact Home Start and remaining learner acceptance limits → `docs/technical/Issue 703 Course Progress Shared FI001 Action.md`
 - Issue #703 global Progress FI-001 scheduled next-action reconciliation (candidate; course-local Progress and authenticated acceptance remain open) → `docs/technical/Issue 703 Global Progress FI001 Next Action.md`
 - Issue #703 Business authenticated actual Plan independent expected-value calculation retest candidate and evidence readback (CI and complete loop remain open) → `docs/technical/Issue 703 Business Authenticated Independent Recheck Acceptance.md`
