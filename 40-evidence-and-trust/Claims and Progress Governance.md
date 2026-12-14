@@ -294,3 +294,12 @@ This v0.3 clarification establishes Reviewed as a secondary content-exposure sig
 ## Documentation impact (Learner v2.1)
 
 Version 0.4 records the Founder decisions of 1 October 2026: the three measures, the five status labels and their colours, Just started versus Not started, readiness with no predicted grade for the learner app launch, the examiner checklist rules and release gate, and the unscored Quick check. "Reviewed" is renamed Topics covered for learners; Low / Medium / Good and "Building" are retired from learner-facing copy. The engine mapping to the five labels was confirmed by the Founder on 1 October 2026. `Course Overview Progress Signals.md`, `Learn MVP Experience.md`, `Course Learning Blueprint.md` and `Returning Student Home Experience.md` carry pointers to this change.
+
+
+## Proposed FI-007 restricted learner-test evidence exception (25 November 2026)
+
+Not active until specific governed merge and scoped FI-007 Ready. Founder correction recorded in #706 comment 7169656725; scope and exclusions in `10-product-governance/Assisted Exam Answer Marking.md`. For authorised private testing only, accepted, source-aligned but not yet examiner-calibrated written marks may be consumed by the normal Progress evidence engine so the complete learner journey is testable. Preserve distinct versioned pilot provenance, distinguish independent and assisted attempts, cap confidence attributable to pilot evidence, and do not claim an official grade, calibrated accuracy or atom-level mastery from an essay total. Allow affected pilot records to be excluded/superseded and recompute normal projections without losing existing genuine learner history. Exact weighting, independence checks and rollback must be proved before scoped Ready/release. Public calibrated use remains subject to the existing human benchmark and validated-evidence requirements.
+
+### Proposed FI-007 engineering-only stage clarification — 30 November 2026
+
+Subject to explicit Founder approval and governed merge of the specific amendment in `10-product-governance/Assisted Exam Answer Marking.md`, followed by separate scoped human engineering Ready: integration and weighting/recomputation tests may be built with isolated synthetic identities only, without real learner-data activation. Actual evidence controls, weighting, independent assessment and full recomputation proof remain mandatory before the separate private learner activation decision. No live projections may consume unapproved pilot results; no general relaxation of evidence or privacy authority.

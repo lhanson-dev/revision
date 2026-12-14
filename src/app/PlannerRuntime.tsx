@@ -103,6 +103,7 @@ function canonicalRoute(route: AppRoute) {
 export function PlannerRuntime() {
   const [user, setUser] = useState<User | null>(null)
   const [route, setRoute] = useState<AppRoute>(() => canonicalRoute(parseRoute(window.location.hash)))
+  const [selectedActivity, setSelectedActivity] = useState<{ userId: string; hash: string; task: HomeTask } | null>(null)
   const [selectedRepair, setSelectedRepair] = useState<{ userId: string; hash: string; method: GuidedMethodRepair } | null>(null)
   const [memberships, setMemberships] = useState<LearnerCourseMembership[]>([])
   const [programmeResolved, setProgrammeResolved] = useState(false)
@@ -129,6 +130,7 @@ export function PlannerRuntime() {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (active) {
         setUser(session?.user ?? null)
+        setSelectedActivity(null)
         setSelectedRepair(null)
         setIsAdmin(false)
         setAdminAccessResolved(false)
@@ -151,6 +153,7 @@ export function PlannerRuntime() {
       }
       // Browser navigation, hand-edited query strings and reloads never choose
       // a new method or preserve an unrelated previously selected task.
+      setSelectedActivity(current => enteredHash === canonicalHash && current?.hash === canonicalHash ? current : null)
       setSelectedRepair(current => enteredHash === canonicalHash && current?.hash === canonicalHash ? current : null)
       setRoute(canonical)
       setMenuOpen(false)
@@ -234,6 +237,7 @@ export function PlannerRuntime() {
   const plannerAdminActive = route.kind === 'admin' && window.location.hash.startsWith('#/admin/planner')
 
   function navigate(nextRoute: AppRoute) {
+    setSelectedActivity(null)
     setSelectedRepair(null)
     setMenuOpen(false)
     setMobileAccountOpen(false)
@@ -252,6 +256,18 @@ export function PlannerRuntime() {
    */
   function startLearnFromPlanner(task: HomeTask) {
     if (!user || !programme.some(entry => entry.course.id === task.courseId)) return
+    if (task.activityType !== 'learn') {
+      const enrolled = programme.find(entry => entry.course.id === task.courseId)
+      if (!enrolled) return
+      const adapter = enrolled.course.sharedLearning ? enrolled.course.learningAdapter : enrolled.course.modules.find(item => item.manifest.id === task.adapter.manifest.id)
+      if (!adapter || adapter.manifest.id !== task.adapter.manifest.id || !adapter.getTopic(task.topicId)) return
+      const section = task.activityType === 'exam-question' ? 'exam-prep' : 'practice'
+      const context = section === 'practice' ? { topicId: task.topicId } : {}
+      const target = enrolled.course.sharedLearning ? learnerCourseRoute(task.courseId, section, context) : learnerModuleRoute(task.courseId, adapter.manifest.id, section, context)
+      navigate(target)
+      setSelectedActivity({ userId: user.id, hash: routeHash(target), task: { ...task, adapter } })
+      return
+    }
     const targetHash = learnRouteForTask(task)
     if (!targetHash) return
     const method = guidedRepairForStartedPlannerTask(task)
@@ -343,6 +359,10 @@ export function PlannerRuntime() {
     (route.kind === 'course' || route.kind === 'module') && programme.some(entry => entry.course.id === route.courseId)
     ? selectedRepair.method : null
 
+  const activeActivity = selectedActivity?.userId === user.id && selectedActivity.hash === routeHash(route) &&
+    (route.kind === 'course' || route.kind === 'module') && programme.some(entry => entry.course.id === route.courseId)
+    ? selectedActivity.task : null
+
   let screen
   if (route.kind !== 'admin' && !programmeResolved) {
     screen = <main className="loading-shell">Loading your courses…</main>
@@ -357,9 +377,9 @@ export function PlannerRuntime() {
   } else if (route.kind === 'progress') {
     screen = <ProgrammeProgressScreen client={supabase} userId={user.id} catalogue={catalogue} memberships={memberships} onOpenCourses={() => navigate(coursesRoute())} onOpenHome={() => navigate(homeRoute())} onOpenCourseProgress={(courseId) => navigate(learnerCourseRoute(courseId, 'progress'))} />
   } else if (route.kind === 'course') {
-    screen = <CourseExperienceScreen client={supabase} userId={user.id} examRecoveryEnabled={examRecoveryEnabled} catalogue={catalogue} memberships={memberships} courseId={route.courseId} section={route.section} learnPageId={route.learnPageId} guidedRepair={activeGuidedRepair} practiceTopicId={route.topicId} onOpenCourses={() => navigate(coursesRoute())} onOpenCourseSection={(courseId, section: CourseSection) => navigate(learnerCourseRoute(courseId, section))} onOpenModuleSection={(courseId, moduleId, section: PaperSection) => navigate(learnerModuleRoute(courseId, moduleId, section))} onOpenLearnPage={(pageId) => navigate(learnerCourseRoute(route.courseId, 'learn', { learnPageId: pageId }))} onOpenPracticeTopic={(topicId) => navigate(learnerCourseRoute(route.courseId, 'practice', { topicId }))} onOpenSavedWork={openSavedWork} onOpenRev={openRev} onOpenHome={() => navigate(homeRoute())} />
+    screen = <CourseExperienceScreen client={supabase} userId={user.id} examRecoveryEnabled={examRecoveryEnabled} catalogue={catalogue} memberships={memberships} courseId={route.courseId} section={route.section} learnPageId={route.learnPageId} guidedRepair={activeGuidedRepair} practiceTopicId={route.topicId} focusedActivity={activeActivity} onCloseFocusedActivity={() => setSelectedActivity(null)} onStartRecommendedActivity={startLearnFromPlanner} onOpenCourses={() => navigate(coursesRoute())} onOpenCourseSection={(courseId, section: CourseSection) => navigate(learnerCourseRoute(courseId, section))} onOpenModuleSection={(courseId, moduleId, section: PaperSection) => navigate(learnerModuleRoute(courseId, moduleId, section))} onOpenLearnPage={(pageId) => navigate(learnerCourseRoute(route.courseId, 'learn', { learnPageId: pageId }))} onOpenPracticeTopic={(topicId) => navigate(learnerCourseRoute(route.courseId, 'practice', { topicId }))} onOpenSavedWork={openSavedWork} onOpenRev={openRev} onOpenHome={() => navigate(homeRoute())} />
   } else if (route.kind === 'module') {
-    screen = <CourseExperienceScreen client={supabase} userId={user.id} examRecoveryEnabled={examRecoveryEnabled} catalogue={catalogue} memberships={memberships} courseId={route.courseId} moduleId={route.moduleId} section={route.section} learnPageId={route.learnPageId} guidedRepair={activeGuidedRepair} practiceTopicId={route.topicId} onOpenCourses={() => navigate(coursesRoute())} onOpenCourseSection={(courseId, section: CourseSection) => navigate(learnerCourseRoute(courseId, section))} onOpenModuleSection={(courseId, moduleId, section: PaperSection) => navigate(learnerModuleRoute(courseId, moduleId, section))} onOpenLearnPage={(pageId) => navigate(learnerModuleRoute(route.courseId, route.moduleId, 'learn', { learnPageId: pageId }))} onOpenPracticeTopic={(topicId) => navigate(learnerModuleRoute(route.courseId, route.moduleId, 'practice', { topicId }))} onOpenSavedWork={openSavedWork} onOpenRev={openRev} onOpenHome={() => navigate(homeRoute())} />
+    screen = <CourseExperienceScreen client={supabase} userId={user.id} examRecoveryEnabled={examRecoveryEnabled} catalogue={catalogue} memberships={memberships} courseId={route.courseId} moduleId={route.moduleId} section={route.section} learnPageId={route.learnPageId} guidedRepair={activeGuidedRepair} practiceTopicId={route.topicId} focusedActivity={activeActivity} onCloseFocusedActivity={() => setSelectedActivity(null)} onStartRecommendedActivity={startLearnFromPlanner} onOpenCourses={() => navigate(coursesRoute())} onOpenCourseSection={(courseId, section: CourseSection) => navigate(learnerCourseRoute(courseId, section))} onOpenModuleSection={(courseId, moduleId, section: PaperSection) => navigate(learnerModuleRoute(courseId, moduleId, section))} onOpenLearnPage={(pageId) => navigate(learnerModuleRoute(route.courseId, route.moduleId, 'learn', { learnPageId: pageId }))} onOpenPracticeTopic={(topicId) => navigate(learnerModuleRoute(route.courseId, route.moduleId, 'practice', { topicId }))} onOpenSavedWork={openSavedWork} onOpenRev={openRev} onOpenHome={() => navigate(homeRoute())} />
   } else if (route.kind === 'admin') {
     if (!adminAccessResolved) screen = <main className="loading-shell">Checking Admin access…</main>
     else if (!isAdmin) screen = <main className="dashboard screen-dashboard page-screen" aria-labelledby="admin-access-title"><header className="page-heading"><p className="eyebrow">Account</p><h1 id="admin-access-title">Admin access unavailable</h1><p>This account does not have permission to open Revision Admin.</p></header><Button onClick={() => navigate(homeRoute())}>Back to Home</Button></main>
@@ -411,7 +431,7 @@ export function PlannerRuntime() {
           returnFocusSelector=".runtime-ask-rev, .ui-rail__ask-rev, .ui-tabbar__ask-rev"
         >
           <header className="runtime-rev-panel-head"><div><p className="eyebrow">Your revision guide</p><h2>Ask REV</h2></div><div className="runtime-rev-panel-actions"><IconButton className="runtime-rev-panel-close" label="Close Ask REV" onClick={closeRev}><Icon name="close" size="compact" /></IconButton></div></header>
-          <div className="runtime-rev-panel-body"><PlannerRevScreen client={supabase} userId={user.id} programme={programme} onOpenPlan={() => navigate(planRoute())} onOpenCourses={() => navigate(coursesRoute())} onOpenCourse={(courseId) => openCourse(courseId, 'recommendation')} onOpenCourseSection={(courseId, section: CourseSection) => navigate(learnerCourseRoute(courseId, section))} /></div>
+          <div className="runtime-rev-panel-body"><PlannerRevScreen client={supabase} userId={user.id} programme={programme} onOpenPlan={() => navigate(planRoute())} onOpenCourses={() => navigate(coursesRoute())} onOpenCourse={(courseId) => openCourse(courseId, 'recommendation')} onOpenCourseSection={(courseId, section: CourseSection) => navigate(learnerCourseRoute(courseId, section))} onStartLearnTask={startLearnFromPlanner} /></div>
         </DrawerShell>
       </>}
 

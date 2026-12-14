@@ -75,6 +75,15 @@ describe('#703 Psychology AQA 7182 sign-test: source-to-FI-001 bounded learning 
       .toEqual([])
   })
 
+  it('revalidates opt-in exact-number scoring too, preserving the Business ratio rule', () => {
+    const { first, second } = available()
+    const exact = { ...first, exactInteger: false, exactNumber: true }
+    const miss = saved(exact, exact.expected - 0.25, '2026-11-12T10:00:00.000Z')
+    expect(findSkillRecheckOpportunities([exact, second], [miss], topicId, [moduleId], [nodeId]))
+      .toMatchObject([{ specItemId: skill, need: 'missed', freshQuestionId: second.id }])
+    expect(findSkillRecheckOpportunities([exact, second], [{ ...miss, correct: true }], topicId, [moduleId], [nodeId])).toEqual([])
+  })
+
   it('offers exact Learn before distinct FI-001 retest; later correct S clears only immediate demand', () => {
     const { adapter, questions, first, second } = available()
     const miss = saved(first, 99, '2026-11-12T10:00:00.000Z')

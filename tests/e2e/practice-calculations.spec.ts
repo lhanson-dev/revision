@@ -28,6 +28,7 @@ async function startCalculations(page: Page, theme: 'light' | 'dark' = 'light') 
   await seedReturningStudent(page)
   const saved = await captureEvidence(page)
   await page.goto(practicePath)
+  await page.getByRole('button', { name: /Choose quick questions/ }).click()
   const scored = page.getByRole('region', { name: 'Scored questions' })
   await scored.getByRole('button', { name: 'Calculations' }).click()
   await scored.getByRole('button', { name: 'Multiple choice' }).click()
@@ -47,6 +48,7 @@ test('"Calculations" is a kind to choose when the topic has one, and at least on
   await seedReturningStudent(page)
   await captureEvidence(page)
   await page.goto(practicePath)
+  await page.getByRole('button', { name: /Choose quick questions/ }).click()
   const scored = page.getByRole('region', { name: 'Scored questions' })
   await expect(scored.getByRole('button', { name: 'Multiple choice' })).toHaveAttribute('aria-pressed', 'true')
   await expect(scored.getByRole('button', { name: 'Calculations' })).toHaveAttribute('aria-pressed', 'false')
@@ -115,7 +117,13 @@ test('finishing a session of calculations shows the summary with each miss and t
   test.setTimeout(120_000)
   await startCalculations(page)
   const done = page.getByText(/^Session done · /)
-  for (let index = 0; index < 20 && !(await done.isVisible()); index += 1) {
+  const question = page.locator('.practice-question__prompt')
+  for (let index = 0; index < 20; index += 1) {
+    // After the last answer the question is replaced by the summary.
+    // Wait for either settled state before trying to read a question:
+    // an immediate isVisible() check can race that transition and hang.
+    await expect(question.or(done)).toBeVisible()
+    if (await done.isVisible()) break
     const answer = answerFor(await promptText(page))!
     // Every first go is wrong and sure; a retry is right, which ends the session.
     const retry = await page.getByText('Another go at one you missed').isVisible()
