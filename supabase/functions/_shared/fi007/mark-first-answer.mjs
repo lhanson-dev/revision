@@ -47,7 +47,7 @@ export function buildMarkRequest(pack,answer,reviewId) {
   assessmentEmphasis:pack.candidateAoWeights,criteria:pack.criteria,misconceptions:pack.misconceptions,
   alternatives:pack.validAlternatives},answer,evidenceSpans:evidenceSpans(answer).map(({id,text})=>({id,text}))};
 }
-function validatePass(pack,answer,reviewId,pass) {
+export function validatePass(pack,answer,reviewId,pass) {
  if(!pass || !bounded(pass.requestId,200)||!bounded(pass.modelVersion,200)||pass.status!=='completed') return null;
  const c=pass.candidate;
  if(!c || c.reviewId!==reviewId || !bounded(c.rationale,4000)||!bounded(c.improvement,2000)||
