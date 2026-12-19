@@ -75,7 +75,7 @@ jobs:
       github.event.issue.pull_request &&
       github.event.comment.user.login == 'lhanson-dev' &&
       github.event.comment.author_association == 'OWNER' &&
-      github.event.comment.body == 'revision-run-fi007-live-browser:v1' &&
+      (github.event.comment.body == 'revision-run-fi007-live-browser:v1' || github.event.comment.body == 'revision-run-fi007-live-improvement:v1') &&
       github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -121,11 +121,12 @@ jobs:
       - name: Serve local synthetic-only real provider
         env:
           FI007_OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          FI007_IMPROVEMENT: ${{ github.event.comment.body == 'revision-run-fi007-live-improvement:v1' && '1' || '0' }}
         run: |
           set -euo pipefail
           test -n "$FI007_OPENAI_API_KEY"
           umask 077
-          printf '%s\n' 'REVISION_FI007_SYNTHETIC=1' 'REVISION_FI007_SYNTHETIC_PROVIDER=openai' "FI007_OPENAI_API_KEY=$FI007_OPENAI_API_KEY" > /tmp/revision-fi007-live.env
+          printf '%s\n' 'REVISION_FI007_SYNTHETIC=1' 'REVISION_FI007_SYNTHETIC_PROVIDER=openai' "REVISION_FI007_SYNTHETIC_IMPROVEMENT=$FI007_IMPROVEMENT" "FI007_OPENAI_API_KEY=$FI007_OPENAI_API_KEY" > /tmp/revision-fi007-live.env
           nohup supabase functions serve fi007-written-marking --env-file /tmp/revision-fi007-live.env > /tmp/revision-fi007-live.log 2>&1 &
           echo $! > /tmp/revision-fi007-live.pid
           ready=false
@@ -143,11 +144,12 @@ jobs:
           REVISION_BROWSER_DB_INTEGRATION: '1'
           REVISION_FI007_BROWSER_INTEGRATION: '1'
           REVISION_FI007_BROWSER_OPENAI: '1'
+          REVISION_FI007_BROWSER_OPENAI_IMPROVEMENT: ${{ github.event.comment.body == 'revision-run-fi007-live-improvement:v1' && '1' || '0' }}
           VITE_FI007_SYNTHETIC: '1'
         run: npx playwright test tests/e2e/fi007-written-marking-a4.spec.ts --project=desktop --workers=1 --retries=0 --repeat-each=1 --trace=off
       - name: Record limited acceptance scope
         if: success()
-        run: echo 'One original synthetic answer passed actual browser/Edge/OpenAI result and replay/scrub checks. Not a calibration or learner-activation decision.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Explicitly selected synthetic browser/Edge/OpenAI journey passed result and replay/scrub checks (original only or original plus assisted improvement). Not a calibration or learner-activation decision.' >> "$GITHUB_STEP_SUMMARY"
       - name: Remove secrets and disposable database
         if: always()
         run: |

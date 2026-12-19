@@ -69,13 +69,13 @@ Deno.serve(async req=>{
    packVersion:pack.version,method:"fi007-holistic-pilot-v1",expiresAt:row.expires_at}
   if(action==="status")return reply(learnerResult(await store.read(binding),pack.maxMark,provider))
   if(action==="improvement_status"||action==="improvement_mark"){
-   if(provider!=="fixture"||pack.id!=="BUS-LF05-02-16")return unavailable()
+   if(pack.id!=="BUS-LF05-02-16"||(provider==="openai"&&Deno.env.get("REVISION_FI007_SYNTHETIC_IMPROVEMENT")!=="1"))return unavailable()
    const invoke=async(p_action:string,p_answer:string|null=null,p_lease:string|null=null,p_result:unknown=null)=>{
-    const {data,error}=await serviceClient.rpc("fi007_improvement",{p_binding:binding,p_action,p_answer,p_lease,p_result})
+    const {data,error}=await serviceClient.rpc("fi007_improvement",{p_binding:{...binding,provider},p_action,p_answer,p_lease,p_result})
     if(error)throw Error("Improvement unavailable")
     return data
    }
-   const state=action==="improvement_status"?await invoke("read"):await markImprovement({pack,first:row.first_answer_text,answer,store:invoke})
+   const state=action==="improvement_status"?await invoke("read"):await markImprovement({pack,first:row.first_answer_text,answer,store:invoke,...(provider==="openai"?{marker:createOpenAiSyntheticMarker({apiKey:providerKey,improvementFirst:row.first_answer_text})}:{})})
    if(state?.status==="ready")return reply({status:"ready"})
    if(state?.status==="processing"&&typeof state.answer==="string")return reply({status:"processing",answer:state.answer})
    if(state?.status==="saved"&&typeof state.answer==="string"){

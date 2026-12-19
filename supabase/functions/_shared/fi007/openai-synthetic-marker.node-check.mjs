@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createOpenAiSyntheticMarker, OPENAI_MODEL } from './openai-synthetic-marker.mjs';
 import { buildMarkRequest, decideMark } from './mark-first-answer.mjs';
 import { packs } from './business-packs.mjs';
+import { improvementSuffix } from './synthetic-marker.mjs';
 import { learnerResult } from './learner-result.mjs';
 const packet=JSON.parse(readFileSync(new URL('../../../../research/fi007-marking/2026-11-25-business-review-packet.json',import.meta.url),'utf8'));
 const pack=packs.find(p=>p.id==='BUS-LF05-02-16');
@@ -54,4 +55,20 @@ test('withhold refusal, wrong response/model/identity, incomplete, malformed or 
   await assert.rejects(marker.assess(payload,'primary'),/^Error: Synthetic marking provider unavailable$/);
   await assert.rejects(marker.assess(payload,'primary'),/unavailable/);assert.equal(calls,1);
  }
+});
+
+test('explicit improvement adapter accepts only the exact improved fixture, with two fresh requests',async()=>{
+ const improved=answer+improvementSuffix, reviewIds=[crypto.randomUUID(),crypto.randomUUID()];
+ let calls=0;
+ const marker=createOpenAiSyntheticMarker({apiKey:'test',improvementFirst:answer,fetchImpl:async(_url,opts)=>{
+  const p=JSON.parse(JSON.parse(opts.body).input)[0];assert.equal(p.answer,improved);assert.equal(p.reviewId,reviewIds[calls]);calls++;
+  return json(response(p.reviewId,'resp_improved_'+calls));
+ }});
+ await assert.rejects(marker.assess(payload,'primary'),/unavailable/);
+ await assert.rejects(marker.assess(buildMarkRequest(pack,improved+' arbitrary',reviewIds[0]),'primary'),/unavailable/);
+ const a=await marker.assess(buildMarkRequest(pack,improved,reviewIds[0]),'primary');
+ const b=await marker.assess(buildMarkRequest(pack,improved,reviewIds[1]),'challenge');
+ assert.equal(decideMark(pack,improved,reviewIds,[a,b]).status,'marked');assert.equal(calls,2);
+ const firstOnly=createOpenAiSyntheticMarker({apiKey:'test',fetchImpl:async()=>{throw Error('must not call')}});
+ await assert.rejects(firstOnly.assess(buildMarkRequest(pack,improved,reviewIds[0]),'primary'),/unavailable/);
 });
