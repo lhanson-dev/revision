@@ -1,0 +1,59 @@
+name: Reusable independent educational assurance
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/reusable-educational-review.yml'
+      - 'scripts/assurance/educational-review-*.mjs'
+      - 'scripts/assurance/data/educational-review-source-scope.json'
+  issue_comment:
+    types: [created]
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+  actions: read
+concurrency:
+  group: reusable-educational-review-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.18.0'
+      - run: node --test scripts/assurance/educational-review-package.node-check.mjs
+  independent:
+    if: >-
+      github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request &&
+      github.event.comment.user.login == 'lhanson-dev' &&
+      github.event.comment.author_association == 'OWNER' &&
+      startsWith(github.event.comment.body, 'revision-run-educational-a2a3:v1')
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.18.0'
+      - run: node --test scripts/assurance/educational-review-package.node-check.mjs
+      - name: Review inert exact-head package
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: node scripts/assurance/educational-review-runner.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reusable-educational-review-${{ github.event.issue.number }}-${{ github.run_id }}
+          path: .artifacts/reusable-educational-review/
+          if-no-files-found: error
+          retention-days: 30
