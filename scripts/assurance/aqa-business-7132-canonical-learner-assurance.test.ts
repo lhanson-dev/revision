@@ -116,4 +116,54 @@ describe('Issue #698 — one provisional Business source-to-learner register', (
     const swot = rows371.find(row => row.requirement_candidate_id.endsWith('-011'))
     expect(swot?.exam_prep_candidates[0].scope).toContain('not-exam-competence-proof')
   })
+  it('keeps the single exceptions queue honest about full-course source and learner assurance', () => {
+    const record = register.exceptions_register
+    expect(record.source_requirements_verified_full_denominator).toBeNull()
+    expect(record.provisional_candidate_count).toBe(register.candidates.length)
+    expect(record.source_section_review_totals).toEqual({
+      sections: 42, complete_atomic_sections: 0, incomplete_atomic_sections: 42,
+    })
+    expect(new Set(record.exceptions.map(exception => exception.id)).size).toBe(record.exceptions.length)
+    for (const exception of record.exceptions) {
+      expect(exception.status).toBe('open')
+      expect(exception.finding.length).toBeGreaterThan(30)
+      expect(exception.closure.length).toBeGreaterThan(30)
+    }
+    for (const field of [
+      'teaching_status', 'practice_status', 'exam_prep_status',
+      'independent_skill_assessment_status', 'learner_acceptance_status',
+    ] as const) {
+      expect(record.candidate_assurance_totals[field]).toEqual({
+        unverified: register.candidates.filter(candidate => candidate[field] === 'unverified').length,
+      })
+    }
+    expect(register.candidates.every(candidate =>
+      candidate.teaching_status !== 'adequate' && candidate.practice_status !== 'adequate')).toBe(true)
+  })
+
+  it('links bounded released finance evidence without upgrading learner status', () => {
+    const records = register.exceptions_register.bounded_release_evidence
+    const ratio = records.find(record => record.pr === 836)!
+    const compare = records.find(record => record.pr === 878)!
+    expect(ratio.practice_bank_ids).toHaveLength(12)
+    expect(compare.candidate_ids).toHaveLength(17)
+    for (const id of [...ratio.candidate_ids!, ...compare.candidate_ids!]) {
+      expect(register.candidates.some(row => row.requirement_candidate_id === id && row.learner_acceptance_status === 'unverified')).toBe(true)
+    }
+    for (const pack of packs) {
+      const pages = pack.learn!.chapters.flatMap(chapter => chapter.groups.flatMap(group => group.pages))
+      for (const id of [...ratio.learn_page_ids!, ...compare.learn_page_ids!]) {
+        expect(pages.filter(page => page.id === id)).toHaveLength(1)
+      }
+      for (const id of ratio.practice_bank_ids!) {
+        const matches = pack.practiceBank!.filter(record => record.batch === ratio.practice_bank_batch && record.id === id)
+        expect(matches).toHaveLength(1)
+        expect(matches[0].question.calcs[0].answer_rule).toBe('exact-number')
+      }
+      for (const id of compare.data_drill_ids!) {
+        const drill = pack.dataDrills!.find(item => item.id === id)
+        expect(drill?.answer).toContain('unscored self-check')
+      }
+    }
+  })
 })
