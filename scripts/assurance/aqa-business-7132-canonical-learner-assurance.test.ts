@@ -141,4 +141,29 @@ describe('Issue #698 — one provisional Business source-to-learner register', (
       candidate.teaching_status !== 'adequate' && candidate.practice_status !== 'adequate')).toBe(true)
   })
 
+  it('links bounded released finance evidence without upgrading learner status', () => {
+    const records = register.exceptions_register.bounded_release_evidence
+    const ratio = records.find(record => record.pr === 836)!
+    const compare = records.find(record => record.pr === 878)!
+    expect(ratio.practice_bank_ids).toHaveLength(12)
+    expect(compare.candidate_ids).toHaveLength(17)
+    for (const id of [...ratio.candidate_ids!, ...compare.candidate_ids!]) {
+      expect(register.candidates.some(row => row.requirement_candidate_id === id && row.learner_acceptance_status === 'unverified')).toBe(true)
+    }
+    for (const pack of packs) {
+      const pages = pack.learn!.chapters.flatMap(chapter => chapter.groups.flatMap(group => group.pages))
+      for (const id of [...ratio.learn_page_ids!, ...compare.learn_page_ids!]) {
+        expect(pages.filter(page => page.id === id)).toHaveLength(1)
+      }
+      for (const id of ratio.practice_bank_ids!) {
+        const matches = pack.practiceBank!.filter(record => record.batch === ratio.practice_bank_batch && record.id === id)
+        expect(matches).toHaveLength(1)
+        expect(matches[0].question.calcs[0].answer_rule).toBe('exact-number')
+      }
+      for (const id of compare.data_drill_ids!) {
+        const drill = pack.dataDrills!.find(item => item.id === id)
+        expect(drill?.answer).toContain('unscored self-check')
+      }
+    }
+  })
 })

@@ -666,12 +666,12 @@ FI-006 is **Ready**, not `In Progress`. Production implementation must follow th
 
 ## FI-007 — Assisted / AI Exam-Answer Marking
 
-**Status:** Analyse  
+**Status:** In Progress — **bounded synthetic engineering only** (Founder Ready approved 30 November 2026); public/calibrated FI-007 remains Analyse.  
 **Captured:** 2026-08-20  
 **Capability fit:** Practise and Test; Prepare for the Exam; Progress and Readiness  
 **Research:** `research/Competitor Feature Gap Analysis - 2026-08-20.md`  
 **Initial assessment:** High strategic fit and competitive importance; marking reliability and evidence confidence are the critical constraints  
-**Current lifecycle note:** Active feature-definition work is underway toward the governed Definition of Ready. Material production implementation must not begin until FI-007 achieves explicit human-approved `Ready` status.
+**Current lifecycle note:** [Founder Engineering Ready decision](https://github.com/lhanson-dev/revision/issues/706#issuecomment-7291947055) follows merged PR #871. Only the two exact Business question versions and isolated synthetic engineering scope are In Progress. Actual learner processing remains disabled pending the separate activation decision and integration assurance. No public marking Ready, no general access change.
 
 ### Opportunity
 

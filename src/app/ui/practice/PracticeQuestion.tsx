@@ -23,6 +23,7 @@ export interface PracticeQuestionViewProps {
   showConfidence: boolean
   onConfidence: (confidence: AnswerConfidence) => void
   busy?: boolean
+  optionsLocked?: boolean
 }
 
 export const confidenceChoices: ReadonlyArray<{ value: AnswerConfidence; label: string }> = [
@@ -36,7 +37,7 @@ export const confidenceChoices: ReadonlyArray<{ value: AnswerConfidence; label: 
  * Choosing how sure you are is what checks the answer; there is no separate Check button.
  */
 export function PracticeQuestionView(props: PracticeQuestionViewProps) {
-  const { prompt, options, locked, onPick, showConfidence, onConfidence, busy } = props
+  const { prompt, options, locked, onPick, showConfidence, onConfidence, busy, optionsLocked } = props
   return (
     <div className="practice-question">
       <QuestionHead {...props} />
@@ -50,7 +51,7 @@ export function PracticeQuestionView(props: PracticeQuestionViewProps) {
               type="button"
               className={`ui-answer-option ui-answer-option--${option.state}`}
               aria-pressed={option.state === 'selected'}
-              disabled={locked || busy}
+              disabled={locked || busy || optionsLocked}
               onClick={() => onPick(index)}
             >
               <span className="ui-answer-option__letter" aria-hidden="true">
@@ -102,13 +103,13 @@ export function QuestionHead({ eyebrow, level, marksLabel, sourceChip, levelNote
 }
 
 /** "How sure are you?". Choosing one checks the answer. */
-export function ConfidenceRow({ busy, onConfidence }: { busy?: boolean; onConfidence: (confidence: AnswerConfidence) => void }) {
+export function ConfidenceRow({ busy, retryConfidence, onConfidence }: { busy?: boolean; retryConfidence?: AnswerConfidence | null; onConfidence: (confidence: AnswerConfidence) => void }) {
   return (
     <div className="practice-confidence" role="group" aria-labelledby="practice-confidence-label">
       <span className="practice-confidence__label" id="practice-confidence-label">How sure are you?</span>
       <div className="practice-confidence__choices">
         {confidenceChoices.map((choice) => (
-          <button key={choice.value} type="button" className="practice-confidence__button" disabled={busy} onClick={() => onConfidence(choice.value)}>{choice.label}</button>
+          <button key={choice.value} type="button" className="practice-confidence__button" disabled={busy || (retryConfidence != null && retryConfidence !== choice.value)} onClick={() => onConfidence(choice.value)}>{choice.label}</button>
         ))}
       </div>
       <span className="practice-confidence__hint">Choosing one checks your answer.</span>
@@ -131,6 +132,8 @@ export interface PracticeCalculationViewProps extends QuestionHeadProps {
   /** "I couldn't read a number there", shown under the box. */
   error?: string | null
   busy?: boolean
+  answerLocked?: boolean
+  retryConfidence?: AnswerConfidence | null
 }
 
 /**
@@ -138,7 +141,7 @@ export interface PracticeCalculationViewProps extends QuestionHeadProps {
  * there is something typed. Choosing how sure you are checks the answer, the same as a multiple-choice question.
  */
 export function PracticeCalculationView(props: PracticeCalculationViewProps) {
-  const { prompt, answer, onAnswerChange, unitLabel, result, locked, showConfidence, onConfidence, error, busy } = props
+  const { prompt, answer, onAnswerChange, unitLabel, result, locked, showConfidence, onConfidence, error, busy, answerLocked, retryConfidence } = props
   return (
     <div className="practice-question">
       <QuestionHead {...props} />
@@ -155,7 +158,7 @@ export function PracticeCalculationView(props: PracticeCalculationViewProps) {
               autoComplete="off"
               spellCheck={false}
               value={answer}
-              disabled={locked || busy}
+              disabled={locked || busy || answerLocked}
               onChange={(event) => onAnswerChange(event.target.value)}
               aria-describedby="practice-calc-hint"
             />
@@ -166,7 +169,7 @@ export function PracticeCalculationView(props: PracticeCalculationViewProps) {
           {error && <span className="practice-calc__error" role="alert">{error}</span>}
         </div>
       </fieldset>
-      {showConfidence && !locked && <ConfidenceRow busy={busy} onConfidence={onConfidence} />}
+      {showConfidence && !locked && <ConfidenceRow busy={busy} retryConfidence={retryConfidence} onConfidence={onConfidence} />}
     </div>
   )
 }

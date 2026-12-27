@@ -326,3 +326,24 @@ The approved FI-007 product behaviour and 5 / 30 / Unlimited marking rules are p
 This analysis update keeps the non-authoritative Definition-of-Ready record aligned while explicitly deferring the broader site-wide tier matrix to FI-002.
 
 No production code or technical implementation documentation changes are authorised by this analysis increment.
+
+## 25 November 2026 — Founder-directed private-test-first feasibility
+
+Founder direction in #706 comment 7169612983: no Business reviewer available; build a working site from source-grounded assumptions, then undertake independent human review. PR #860 proposes the narrow authority amendment to `Assisted Exam Answer Marking.md`; until merged, current main authority still applies. This does not approve private-test Ready or change the full calibrated/public release gate. Business 7132 first, Psychology 7182 second.
+
+Current proof: AQA-aligned candidate scale, 12 original Business response seeds, same-context exploratory feedback on 12, zero human references, zero genuinely independent provider runs. Research-only `research/fi007-marking/private-pilot-provisional-decision.mjs` and `2026-11-25-private-pilot-decision-tests.json` exercise a candidate same-level/within-one-mark provisional-range rule, with 10/10 synthetic control cases passing. This tests output handling, not mark accuracy. Actual separate model execution, qualified rubric checks where available, measured inference cost/latency, protected server processing and learner integration acceptance remain unproved. No real learner data and no change to the live site.
+
+Next: execute bounded independent model comparison on the two original Business packs, correct disagreements, satisfy the scoped private-test DoR and seek explicit human Ready after authority amendment approval. Public calibration remains tracked under #706, #649 and #668. Never treat provisional private-test marks as objective progress evidence. Keep existing LF-05 self-review delivery independent.
+
+
+## Founder correction — 25 November 2026, full learner test
+
+#706 comment 7169656725 supersedes the earlier proposed zero-evidence-contribution private-test scope. The intended outcome is a working integrated site: actual Revision-assessed marks, feedback, improvements, Progress and adaptive Plan/REV updates. The candidate authority amendment in #860 proposes versioned, confidence-bounded and reversible pilot evidence. Earlier zero-contribution prototype and test receipts remain historical research only; they do not demonstrate the new behaviour. Current main authority and Analyse state remain unchanged until governed approval. Next prove real independent model calls, feedback quality, protected processing, cost, existing-engine evidence/recomputation, and end-to-end learner acceptance under the scoped readiness process. Human examiner review is deferred until a working site exists, not waived for calibrated/public marking.
+
+## 30 November — successful individual-answer test and proposed engineering-only boundary
+
+See `research/fi007-marking/2026-11-30-engineering-integration-candidate.md` (in research README: same directory). Run 46504772278, artifact 15420081250 inspected: 8/8 accepted, 4/4 exact paired marks, 16,166 tokens, mean request 8.8 seconds. Selected synthetic cases only, one criterion disagreement remains; no examiner calibration. Proposed scoped synthetic engineering Ready and distinct private activation gate in `10-product-governance/Assisted Exam Answer Marking.md`; not approved by this record. Proposed bounded weighting arithmetic tested 8/8 authoring controls; existing engine still unchanged. No real learner data, code activation or new paid requests.
+
+## 30 November 2026 — Founder engineering approval (supersedes earlier scoped engineering BLOCKED state)
+
+PR #871 merged at cacab2cdce32232c176a9fb8cf4950db670b81b4. Founder explicitly approved FI-007 Engineering Ready; [decision #7291947055](https://github.com/lhanson-dev/revision/issues/706#issuecomment-7291947055). Scoped synthetic development is In Progress, not live. First increment implements actual server-side first-answer orchestration, source identity, dual-pass integrity validation and idempotency/recovery interface. The first two original Business question versions only, no real learner processing. No public/calibrated Ready. Durable protected storage, transport/authentication and canonical UI connection, independent feedback quality checks, evidence/retest/Plan integration, accessibility and controller pre-use activation proof remain required. Technical design and limitations in `docs/technical/FI-007 Protected Written Marking Implementation.md`.

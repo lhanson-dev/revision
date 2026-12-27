@@ -13013,8 +13013,8 @@
   },
   "next_gate": "Externally verify source atomisation across all sections, review exact Learn/Practice/Exam Prep response quality and map WS5 authenticated acceptance per atom. Do not publish a coverage percentage.",
   "exceptions_register": {
-    "updated_at": "2026-11-10",
-    "evidence_baseline": "approved main e5555706504dabb571131a44ef93e4c0c8982fa9",
+    "updated_at": "2026-12-27",
+    "evidence_baseline": "approved main bc9645487eb9faef19a1bd522ac43916b58310fa",
     "status": "OPEN — source denominator and educational assurance are not yet established",
     "contract": "An exception is a documented risk/gap requiring closure evidence, not proof that source coverage is absent. Do not turn an unverified candidate into an adequate or absent claim without specific independent evaluation.",
     "source_requirements_verified_full_denominator": null,
@@ -13049,7 +13049,9 @@
         "type": "source-denominator-incomplete",
         "status": "open",
         "finding": "504 merged candidate checks are provisional; 42/42 sections are structurally present but all source section atomic reviews remain incomplete; quantitative Annex, AO1–AO4, three paper shapes and seven synoptic overlays are not independently atomised.",
-        "closure": "Independently decompose exact uploaded AQA v2.0 source into every observable requirement, reconcile each candidate identity including omissions and overlaps, explicitly map annex/AO/papers and freeze a versioned verified denominator."
+        "closure": "Independently decompose exact uploaded AQA v2.0 source into every observable requirement, reconcile each candidate identity including omissions and overlaps, explicitly map annex/AO/papers and freeze a versioned verified denominator.",
+        "historical_2026_11_10_finding": "504 merged candidate checks are provisional; 42/42 sections are structurally present but all source section atomic reviews remain incomplete; quantitative Annex, AO1–AO4, three paper shapes and seven synoptic overlays are not independently atomised.",
+        "historical_2026_11_10_closure": "Independently decompose exact uploaded AQA v2.0 source into every observable requirement, reconcile each candidate identity including omissions and overlaps, explicitly map annex/AO/papers and freeze a versioned verified denominator."
       },
       {
         "id": "BUS-698-EX-002",
@@ -13058,19 +13060,23 @@
         "type": "assessment-evidence-gap",
         "status": "open",
         "finding": "Three distinct internal, external and mission-to-strategy competencies were added as candidate checks; their current Learn candidate locators exist, but exact independently scored skill-specific Practice is not demonstrated.",
-        "closure": "Independently review actual published teaching and write original context-specific assessment/feedback; verify scoring evidence rather than assuming a general strategy question assesses each named competence."
+        "closure": "Independently review actual published teaching and write original context-specific assessment/feedback; verify scoring evidence rather than assuming a general strategy question assesses each named competence.",
+        "historical_2026_11_10_finding": "Three distinct internal, external and mission-to-strategy competencies were added as candidate checks; their current Learn candidate locators exist, but exact independently scored skill-specific Practice is not demonstrated.",
+        "historical_2026_11_10_closure": "Independently review actual published teaching and write original context-specific assessment/feedback; verify scoring evidence rather than assuming a general strategy question assesses each named competence."
       },
       {
         "id": "BUS-698-EX-003",
         "severity": "material",
         "section": "3.7.2",
-        "type": "pending-educational-review",
+        "type": "remaining-interpretation-and-learner-acceptance",
         "status": "open",
-        "finding": "The first exact-head independent A2/A3 review of draft #836 (run 42919603566, old head eff09187) returned FAIL/HOLD: twelve exact ratio values and both Learn worked examples recomputed correctly, but the shared calculation scorer silently credited inaccurate results (e.g. 19.5 for 20 and 1.45 for 1.5). Precision instructions were also unclear. The review and its historical receipt remain preserved. Draft #836 now proposes a scoped exact-number rule and explicit no-rounding instructions (head 13e7bbe7), not yet independently re-reviewed or released. Broader financial statement interpretation, peer/time comparison and AO3/AO4 remain unverified.",
-        "closure": "Require 9/9 CI and fresh independent A2/A3 exact-head PASS on the corrected published answer conversion/scorer/12 items with boundary tests; then specific Founder merge approval, production lineage and authenticated learner acceptance. Retain 42919603566 FAIL/HOLD evidence and do not misclassify final-number accuracy as method, written interpretation or complete financial-ratio proficiency.",
+        "finding": "The historical exact-number false-positive defect was corrected by released #836 (independent exact-head PASS 46979216120; deployment 49188074445). #878 independently reviewed and deployed original statement interpretation Learn plus two comparative unscored drills (52091001966; deployment 52094252458). The remaining gap is independently assessed extraction, method, comparative interpretation and judgement, plus authenticated learner evidence. No whole-section PASS.",
+        "closure": "Retain both historical FAIL and subsequent PASS receipts. Verify current exact-scored six ratio cases in signed-in wrong/correct and distinct recheck flow; independently evaluate assessed statement extraction, ratio interpretation and comparative AO3/AO4 and applicable Exam Prep. Record actual persistence and Plan/Progress acceptance; do not infer skill mastery from model reveal.",
         "evidence_receipt_url": "https://github.com/lhanson-dev/revision/actions/runs/42919603566",
-        "review_decision": "fail_hold",
-        "corrected_candidate_head_pending_ci": "13e7bbe7b3c6f2161b25e9265fb3c4fdaf8713f7"
+        "review_decision": "bounded_pass_remaining_capabilities_open",
+        "corrected_candidate_head_pending_ci": "13e7bbe7b3c6f2161b25e9265fb3c4fdaf8713f7",
+        "historical_2026_11_10_finding": "The first exact-head independent A2/A3 review of draft #836 (run 42919603566, old head eff09187) returned FAIL/HOLD: twelve exact ratio values and both Learn worked examples recomputed correctly, but the shared calculation scorer silently credited inaccurate results (e.g. 19.5 for 20 and 1.45 for 1.5). Precision instructions were also unclear. The review and its historical receipt remain preserved. Draft #836 now proposes a scoped exact-number rule and explicit no-rounding instructions (head 13e7bbe7), not yet independently re-reviewed or released. Broader financial statement interpretation, peer/time comparison and AO3/AO4 remain unverified.",
+        "historical_2026_11_10_closure": "Require 9/9 CI and fresh independent A2/A3 exact-head PASS on the corrected published answer conversion/scorer/12 items with boundary tests; then specific Founder merge approval, production lineage and authenticated learner acceptance. Retain 42919603566 FAIL/HOLD evidence and do not misclassify final-number accuracy as method, written interpretation or complete financial-ratio proficiency."
       },
       {
         "id": "BUS-698-EX-004",
@@ -13079,7 +13085,9 @@
         "type": "authentic-skill-acceptance-unverified",
         "status": "open",
         "finding": "Specification explicitly requires interpreting and amending network diagrams and identifying critical path and total float. An existing construction-drill supply reference alone does not establish independently demonstrated diagram amendment or marking.",
-        "closure": "Inspect current Learn and published Practice diagram interactions, then independently assess actual diagram alteration, critical path and total float with authentic feedback or mark the capability gap."
+        "closure": "Inspect current Learn and published Practice diagram interactions, then independently assess actual diagram alteration, critical path and total float with authentic feedback or mark the capability gap.",
+        "historical_2026_11_10_finding": "Specification explicitly requires interpreting and amending network diagrams and identifying critical path and total float. An existing construction-drill supply reference alone does not establish independently demonstrated diagram amendment or marking.",
+        "historical_2026_11_10_closure": "Inspect current Learn and published Practice diagram interactions, then independently assess actual diagram alteration, critical path and total float with authentic feedback or mark the capability gap."
       },
       {
         "id": "BUS-698-EX-005",
@@ -13087,8 +13095,10 @@
         "section": "cross-cutting AO3/AO4 and Papers 1–3",
         "type": "assessment-calibration-unverified",
         "status": "open",
-        "finding": "Existing level-marked financial ratio questions 3.7:q15 (6 marks), q16 (9 marks), and q37 (25 marks) exist in the source bank, but the canonical Practice converter (`src/app/practice-questions.ts`) rejects these `levels` and `ESSAY` records rather than producing independently marked learner tasks. Their existence is not evidence of accessible assessed AO3/AO4. One-mark final-answer arithmetic and self-marked narrative do not verify extended analysis, evaluative judgement or calibrated application under the three real 100-mark paper structures. Exam Prep appearance/marking of these exact questions is separately unverified.",
-        "closure": "Check the actual published Exam Prep route, content identity and authentic 6/9/25-mark response availability before deciding what is truly absent; then independently review original written-question demands, rubrics, feedback and marking for each paper. Coordinate any new mark-value writing capability with #706/#813 and its Ready gate. Do not treat inert bank records as independently assessed skill evidence."
+        "finding": "PR #854 merged and deployed, adding 33 originals to a 39-item extended-response catalogue (20 Business, 19 Psychology). This is released writing practice, not calibrated independent marking or coverage of every Business atom. Historic q15/q16/q37 bank conversion finding is retained below, not treated as proof of absence of the current extended-answer route.",
+        "closure": "Reconcile the current published Business writing items and their guides against exact source atoms, paper demands, marks and AO, verify learner access and saved responses; independently assure eligible marking under #706/#813. Identify actual missing demand and do not infer calibrated AO3/AO4 from self-checks.",
+        "historical_2026_11_10_finding": "Existing level-marked financial ratio questions 3.7:q15 (6 marks), q16 (9 marks), and q37 (25 marks) exist in the source bank, but the canonical Practice converter (`src/app/practice-questions.ts`) rejects these `levels` and `ESSAY` records rather than producing independently marked learner tasks. Their existence is not evidence of accessible assessed AO3/AO4. One-mark final-answer arithmetic and self-marked narrative do not verify extended analysis, evaluative judgement or calibrated application under the three real 100-mark paper structures. Exam Prep appearance/marking of these exact questions is separately unverified.",
+        "historical_2026_11_10_closure": "Check the actual published Exam Prep route, content identity and authentic 6/9/25-mark response availability before deciding what is truly absent; then independently review original written-question demands, rubrics, feedback and marking for each paper. Coordinate any new mark-value writing capability with #706/#813 and its Ready gate. Do not treat inert bank records as independently assessed skill evidence."
       },
       {
         "id": "BUS-698-EX-006",
@@ -13097,7 +13107,91 @@
         "type": "live-acceptance-unverified",
         "status": "open",
         "finding": "Current 504 records have no verified authenticated learner acceptance; published supply, isolated browser CI and arithmetic tests do not prove signed-in attempt, targeted feedback, independent recheck, persisted evidence and Plan/Progress behaviour.",
-        "closure": "After each specific Founder-approved release, test /revision/app/ with genuine saved sessions, wrong and correct responses, different recheck, reload and persisted Plan/Progress evidence; record release commit and observed results."
+        "closure": "After each specific Founder-approved release, test /revision/app/ with genuine saved sessions, wrong and correct responses, different recheck, reload and persisted Plan/Progress evidence; record release commit and observed results.",
+        "historical_2026_11_10_finding": "Current 504 records have no verified authenticated learner acceptance; published supply, isolated browser CI and arithmetic tests do not prove signed-in attempt, targeted feedback, independent recheck, persisted evidence and Plan/Progress behaviour.",
+        "historical_2026_11_10_closure": "After each specific Founder-approved release, test /revision/app/ with genuine saved sessions, wrong and correct responses, different recheck, reload and persisted Plan/Progress evidence; record release commit and observed results."
+      }
+    ],
+    "bounded_release_evidence": [
+      {
+        "pr": 836,
+        "merge_sha": "1ab0d0573f19321bfb9aad282c4db744170582e8",
+        "review_head": "2c448908c41a555105d1a2ad84ed9e4c71d248b9",
+        "review_run": 46979216120,
+        "review_status": "scoped-pass-recorded-in-pr",
+        "deployment_run": 49188074445,
+        "learn_page_ids": [
+          "strategic-financial-ratios-method"
+        ],
+        "candidate_ids": [
+          "BUS7132-ATOM-3.7.2-003",
+          "BUS7132-ATOM-3.7.2-005",
+          "BUS7132-ATOM-3.7.2-007",
+          "BUS7132-ATOM-3.7.2-009",
+          "BUS7132-ATOM-3.7.2-011",
+          "BUS7132-ATOM-3.7.2-013"
+        ],
+        "practice_bank_batch": "3.7.2",
+        "practice_bank_ids": [
+          "roce-cycle-01",
+          "roce-studio-02",
+          "current-ratio-cafe-01",
+          "current-ratio-retail-02",
+          "gearing-workshop-01",
+          "gearing-manufacturer-02",
+          "payables-days-kitchen-01",
+          "payables-days-bakery-02",
+          "receivables-days-wholesale-01",
+          "receivables-days-printer-02",
+          "inventory-turnover-outdoors-01",
+          "inventory-turnover-books-02"
+        ],
+        "limit": "Exact final values only; not working, interpretation, authenticated acceptance or mastery."
+      },
+      {
+        "pr": 878,
+        "merge_sha": "bc9645487eb9faef19a1bd522ac43916b58310fa",
+        "review_head": "bfcdd159105ade1f06866e1b8ac0aac6e35657ca",
+        "review_run": 52091001966,
+        "review_artifact": 17968568327,
+        "review_status": "scoped-pass-recorded-in-pr",
+        "deployment_run": 52094252458,
+        "learn_page_ids": [
+          "strategic-financial-statement-comparison"
+        ],
+        "candidate_ids": [
+          "BUS7132-ATOM-3.7.2-001",
+          "BUS7132-ATOM-3.7.2-002",
+          "BUS7132-ATOM-3.7.2-003",
+          "BUS7132-ATOM-3.7.2-004",
+          "BUS7132-ATOM-3.7.2-005",
+          "BUS7132-ATOM-3.7.2-006",
+          "BUS7132-ATOM-3.7.2-007",
+          "BUS7132-ATOM-3.7.2-008",
+          "BUS7132-ATOM-3.7.2-009",
+          "BUS7132-ATOM-3.7.2-010",
+          "BUS7132-ATOM-3.7.2-011",
+          "BUS7132-ATOM-3.7.2-012",
+          "BUS7132-ATOM-3.7.2-013",
+          "BUS7132-ATOM-3.7.2-014",
+          "BUS7132-ATOM-3.7.2-015",
+          "BUS7132-ATOM-3.7.2-016",
+          "BUS7132-ATOM-3.7.2-017"
+        ],
+        "data_drill_ids": [
+          "rev7132-372-financial-trend-01",
+          "rev7132-372-financial-peer-01"
+        ],
+        "limit": "Section-level candidate supply; unscored paper-answer/model-reveal, not atom-level adequacy, scored performance or learner acceptance."
+      },
+      {
+        "pr": 854,
+        "merge_sha": "2183a0b3af41b788b92016893b09e6b1919cea4b",
+        "deployment_run": 45708841628,
+        "review_status": "released-catalogue-not-calibrated-marking",
+        "business_catalogue_count": 20,
+        "psychology_catalogue_count": 19,
+        "limit": "Historical release scope, not independently verified current catalogue readback or exact atom coverage."
       }
     ]
   }

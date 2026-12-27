@@ -45,9 +45,11 @@ describe('Home focused exam-question launch', () => {
     const html = renderExam()
     expect(html).toContain('Practise one exam question')
     expect(html).toContain('Finance')
+    expect(html).toContain('class="exam-prep-activity"')
+    expect(html).not.toContain('home-focused-card')
     expect(html).toContain('Write your answer')
     expect(html).toContain('Show marking guidance')
-    expect(html).toContain('Back to Home')
+    expect(html).toContain('Back to Exam Prep')
     expect(html).not.toContain('Open timed exam')
     expect(html).not.toContain('Record this result') // no evidence just for navigation
   })
@@ -55,7 +57,7 @@ describe('Home focused exam-question launch', () => {
   it('shows recoverable unavailable state, not other-course practice, for an invalid course', () => {
     const html = renderExam('not-in-active-programme')
     expect(html).toContain('not available yet')
-    expect(html).toContain('Back to Home')
+    expect(html).toContain('Back to Exam Prep')
     expect(html).not.toContain('Practise one exam question')
   })
 })

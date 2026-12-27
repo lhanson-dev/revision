@@ -36,15 +36,15 @@ describe('Home and Plan calculation start path', () => {
     const common = {
       task: item, question, typedAnswer: '42', attemptConfidence: null, onTypedAnswer() {}, onCheck() {},
       saving: false, error: '', completed: false, completionPending: false,
-      onRetryCompletion() {}, finishedBooking: null, backLabel: 'Plan', onBack() {}, onFinish() {},
+      onRetryCompletion() {}, finishedBooking: null, onBack() {}, onFinish() {},
     }
     const before = renderToStaticMarkup(createElement(HomeCalculationCheck, { ...common, result: null }))
-    expect(before).toContain('Your final number')
+    expect(before).toContain('Your answer')
     expect(before).toContain('Guessing')
     expect(before).not.toContain('Published answer:')
     // Scenario inputs may contain the same number as the answer. Check for
     // answer/working disclosures, not a bare numeric substring in the prompt.
-    expect(before).not.toContain('<strong>Worked answer</strong>')
+    expect(before).not.toContain('Worked answer')
     const retry = renderToStaticMarkup(createElement(HomeCalculationCheck, {
       ...common, attemptConfidence: 'certain', result: null,
     }))
@@ -59,6 +59,6 @@ describe('Home and Plan calculation start path', () => {
     expect(after).toContain('Not the expected final number')
     expect(after).toContain('Published answer:')
     expect(after).toContain(question.answerText)
-    if (question.workings) expect(after).toContain('<strong>Worked answer</strong>')
+    if (question.workings) expect(after).toContain('Worked answer')
   })
 })

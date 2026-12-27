@@ -1,0 +1,144 @@
+{
+  "date": "2026-11-29",
+  "status": "RESEARCH_ONLY",
+  "baseline": "90f6dd310ed2f3a7a78db75e96b96d58ac64371e",
+  "tests": [
+    {
+      "name": "valid structured fixture",
+      "expected": "structurally_accepted_candidate",
+      "actual": "structurally_accepted_candidate"
+    },
+    {
+      "name": "absent semantic model",
+      "expected": "review_required",
+      "actual": "review_required"
+    },
+    {
+      "name": "out of band",
+      "expected": "review_required",
+      "actual": "review_required"
+    },
+    {
+      "name": "wrong question",
+      "expected": "review_required",
+      "actual": "review_required"
+    },
+    {
+      "name": "invented quotation",
+      "expected": "review_required",
+      "actual": "review_required"
+    },
+    {
+      "name": "uncertainty",
+      "expected": "review_required",
+      "actual": "review_required"
+    },
+    {
+      "name": "missing criterion",
+      "expected": "review_required",
+      "actual": "review_required"
+    },
+    {
+      "name": "duplicate criterion",
+      "expected": "review_required",
+      "actual": "review_required"
+    },
+    {
+      "name": "no supporting evidence",
+      "expected": "review_required",
+      "actual": "review_required"
+    },
+    {
+      "name": "positive mark without credit",
+      "expected": "review_required",
+      "actual": "review_required"
+    }
+  ],
+  "lexical": {
+    "terms": [
+      "research",
+      "marketing mix",
+      "price",
+      "promotion",
+      "launch",
+      "customers"
+    ],
+    "examples": [
+      {
+        "id": "R01",
+        "keywordHits": 6,
+        "exploratoryMark": 23
+      },
+      {
+        "id": "R03",
+        "keywordHits": 5,
+        "exploratoryMark": 2
+      },
+      {
+        "id": "R06",
+        "keywordHits": 4,
+        "exploratoryMark": 4
+      },
+      {
+        "id": "R08",
+        "keywordHits": 5,
+        "exploratoryMark": 17
+      },
+      {
+        "id": "R10",
+        "keywordHits": 6,
+        "exploratoryMark": 13
+      },
+      {
+        "id": "R12",
+        "keywordHits": 6,
+        "exploratoryMark": 22
+      }
+    ],
+    "adversarialHits": 6,
+    "adversarialText": "Research, marketing mix, price, promotion, launch, customers. Research guarantees every customer buys. Promotion is always free. Price never matters."
+  },
+  "providerDiagnostics": [
+    {
+      "name": "quota",
+      "actual": {
+        "status": 429,
+        "code": "insufficient_quota",
+        "type": "insufficient_quota",
+        "hardQuota": true,
+        "transient": false,
+        "retryAfterSeconds": 2
+      },
+      "expected": "hardQuota"
+    },
+    {
+      "name": "rate",
+      "actual": {
+        "status": 429,
+        "code": "rate_limit_exceeded",
+        "type": null,
+        "hardQuota": false,
+        "transient": true,
+        "retryAfterSeconds": 15
+      },
+      "expected": "transient"
+    },
+    {
+      "name": "unknown",
+      "actual": {
+        "status": 429,
+        "code": null,
+        "type": null,
+        "hardQuota": false,
+        "transient": false,
+        "retryAfterSeconds": null
+      },
+      "expected": "neither"
+    }
+  ],
+  "limitations": [
+    "All structured findings in positive test are synthetic fixtures; prior smoke marks are same-context not human references.",
+    "No API calls, no learner data, no marking accuracy claim.",
+    "Keyword terms hand selected for demonstration, not a validated rules-only algorithm."
+  ]
+}

@@ -13,11 +13,13 @@ import { businessDecisionTreeNumericalBank } from '../shared/decision-tree-numer
 import { businessMarketingQuantitativeBank } from '../shared/marketing-quantitative-practice'
 import { businessOperationsPerformanceBank } from '../shared/operations-performance-practice'
 import { businessOperationsInventoryBank } from '../shared/operations-inventory-calculations'
+import { businessStrategicRatioBank } from '../shared/strategic-ratio-practice'
 import { dataDrills } from '../shared/quantitative'
 import { networkPractice } from '../shared/network-practice'
 import { businessFinancialConstructionDrills } from '../shared/financial-construction-practice'
 import { businessPositioningMapDrills } from '../shared/marketing-positioning-practice'
 import { businessMarketingMixDrills } from '../shared/marketing-mix-practice'
+import { financialComparisonDrills } from '../shared/strategic-financial-comparison'
 import { caseStudies } from '../shared/cases'
 import { examTechnique } from '../shared/exam-technique'
 import { exams } from './exam'
@@ -30,9 +32,9 @@ export const businessAqaALevel7132Paper1 = contentPackSchema.parse({
   topicLinks,
   flashcards: publishedFlashcards,
   questions,
-  practiceBank: [...aqaBusinessQuestionBank, ...businessFinanceNumericPracticeBank, ...businessPurposeProfitNumericBank, ...businessExternalEnvironmentBank, ...businessDecisionTreeNumericalBank, ...businessMarketingQuantitativeBank, ...businessOperationsPerformanceBank, ...businessOperationsInventoryBank],
+  practiceBank: [...aqaBusinessQuestionBank, ...businessFinanceNumericPracticeBank, ...businessPurposeProfitNumericBank, ...businessExternalEnvironmentBank, ...businessDecisionTreeNumericalBank, ...businessMarketingQuantitativeBank, ...businessOperationsPerformanceBank, ...businessOperationsInventoryBank, ...businessStrategicRatioBank],
   caseStudies,
-  dataDrills: [...dataDrills, ...networkPractice, ...businessFinancialConstructionDrills, ...businessPositioningMapDrills, ...businessMarketingMixDrills],
+  dataDrills: [...dataDrills, ...networkPractice, ...businessFinancialConstructionDrills, ...businessPositioningMapDrills, ...businessMarketingMixDrills, ...financialComparisonDrills],
   examTechnique,
   exams,
 })
