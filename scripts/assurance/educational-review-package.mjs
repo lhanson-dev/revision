@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import ts from 'typescript'
 import { verifiedCiReceipt, DIMENSIONS, gitBlobSha } from './business-pr777-784-a2a3-review.mjs'
 
 export { verifiedCiReceipt, DIMENSIONS, gitBlobSha }
@@ -9,6 +10,9 @@ export const MAX_BYTES=100000
 export const MAX_RESERVE_USD=0.85
 export const MODEL='gpt-5.6-terra'
 export const MAX_OUTPUT=9500
+export const WORKFLOW_PATH='.github/workflows/reusable-educational-review.yml'
+export const MAX_TARGETS=16
+export const NETWORK_RUNTIME_PATHS=Object.freeze(['content/learn-schema.ts','content/schema.ts','src/app/ui/learn/Quantitative.tsx','src/app/ui/learn/NetworkDiagram.tsx','src/app/ui/learn/LearnBlockRenderer.tsx','src/app/practice-calculation.ts','src/app/skill-recheck.ts','scripts/assurance/issue-698-business-diagram-learning.test.ts','scripts/assurance/issue-698-business-network-scored.test.ts'])
 export const PDF_SHA='3217d9dc75aedcf3be14fb95f3d11d536e0626cf10111bc058d9add8a5fce332'
 export const sha256=x=>createHash('sha256').update(x).digest('hex')
 const hex=/^[a-f0-9]{40}$/
@@ -35,6 +39,7 @@ export function classifyPath(path){
   if(typeof path!=='string'||path.length>180||!/^[-A-Za-z0-9_./ ]+$/.test(path)||
     path.split('/').some(s=>!s||s==='.'||s==='..'))return 'blocked'
   if(path===MANIFEST)return 'manifest'
+  if(NETWORK_RUNTIME_PATHS.includes(path))return 'network-runtime'
   if(/^content\/business\/aqa-a-level\/shared\/[a-z0-9-]+\.ts$/.test(path)||
      /^content\/business\/aqa-a-level\/paper-[123]\/index\.ts$/.test(path)||
      /^content\/business\/aqa-a-level\/[a-z0-9-]+\.test\.tsx?$/.test(path)||
@@ -58,14 +63,15 @@ export function validatePackage(pkg,changed,register,scope){
   })
   requireThat(Array.isArray(changed)&&changed.length>1&&changed.length<=24&&unique(changed.map(x=>x.filename)),'Changed file inventory incomplete')
   for(const file of changed)requireThat(['added','modified'].includes(file.status)&&hex.test(file.sha)&&
-    classifyPath(file.filename)!=='blocked','Unsupported change: '+file.filename)
+    classifyPath(file.filename)!=='blocked'&&(classifyPath(file.filename)!=='network-runtime'||pkg.section==='3.10.3'),'Unsupported change: '+file.filename)
   requireThat(changed.some(f=>f.filename===MANIFEST),'Manifest must change on candidate head')
-  const required=changed.filter(f=>classifyPath(f.filename)==='review').map(f=>f.filename)
+  const required=changed.filter(f=>['review','network-runtime'].includes(classifyPath(f.filename))).map(f=>f.filename)
   requireThat(required.length>0&&required.length<=12&&same(pkg.files,required),'Omitted or unexpected changed review file')
   requireThat(Array.isArray(pkg.assets)&&pkg.assets.length>0&&pkg.assets.length<=30&&unique(pkg.assets.map(a=>a?.id)),'Invalid asset inventory')
   for(const a of pkg.assets)requireThat(exactKeys(a,['id','path','requirementIds'])&&idPattern.test(a.id)&&pkg.files.includes(a.path)&&
     unique(a.requirementIds)&&a.requirementIds.length>0&&a.requirementIds.every(x=>pkg.requirementIds.includes(x)),'Invalid asset mapping')
   requireThat(same([...new Set(pkg.assets.flatMap(a=>a.requirementIds))],pkg.requirementIds),'Omitted declared requirement mapping')
+  requireThat(pkg.assets.length+required.length<=MAX_TARGETS,'Review target limit exceeded; split into coherent packages')
   return {section,requirements,files:required}
 }
 // Entire changed source files are reviewed, not only snippets nominated by authors.
@@ -80,8 +86,6 @@ export function validateContent(pkg,sources,changed){
     for(const a of pkg.assets.filter(a=>a.path===s.path)){
       requireThat(s.content.includes("'"+a.id+"'")||s.content.includes('"'+a.id+'"'),'Asset ID absent from exact content')
     }
-    const literalIds=[...s.content.matchAll(/\bid\s*:\s*['"](rev7132-[A-Za-z0-9.:-]+)['"]/g)].map(m=>m[1])
-    for(const id of literalIds)requireThat(pkg.assets.some(a=>a.path===s.path&&a.id===id),'Undeclared literal practice ID: '+id)
   }
   requireThat(total<=MAX_BYTES,'Candidate byte budget exceeded')
 }
@@ -111,4 +115,67 @@ export function validateVerdict(v,targets){
   const hold=v.results.some(r=>[...r.dimensions,...r.findings].some(x=>['material','blocking'].includes(x.status??x.severity)))
   requireThat(v.decision===(hold?'fail_hold':'pass'),'Inconsistent decision')
   return v
+}
+
+// Static parser is from trusted main's pinned lockfile; no candidate code execution.
+// Known lesson, drill, scored question and worked-example object shapes. Full-file
+// adversarial review remains mandatory for non-literal or indirect educational changes.
+export function literalAssets(path,content){
+  if(!/^content\/business\/aqa-a-level\/shared\/.+\.ts$/.test(path)||path.endsWith('/learn.ts'))return new Map()
+  const sf=ts.createSourceFile(path,content,ts.ScriptTarget.Latest,true)
+  requireThat(sf.parseDiagnostics.length===0,'Unparseable authored source')
+  const assets=new Map()
+  function visit(n){
+    if(ts.isObjectLiteralExpression(n)){
+      const props=new Map(n.properties.filter(ts.isPropertyAssignment).map(p=>[
+        ts.isIdentifier(p.name)||ts.isStringLiteral(p.name)?p.name.text:'',p.initializer]))
+      const id=props.get('id')
+      const shape=(props.has('blocks')||props.has('prompt')||props.has('question')||props.has('stem')||
+        props.has('answer')||props.has('targetItemIds')||props.has('target_item_ids'))
+      if(id&&shape){
+        requireThat(ts.isStringLiteralLike(id),'Dynamic educational ID requires separate assurance')
+        requireThat(!assets.has(id.text),'Duplicate literal educational asset '+id.text)
+        assets.set(id.text,n.getText(sf))
+      }
+    }
+    ts.forEachChild(n,visit)
+  }
+  visit(sf)
+  return assets
+}
+export function validateAssetDelta(pkg,sources,before){
+  for(const s of sources){
+    const previous=before.find(b=>b.path===s.path)
+    const old=literalAssets(s.path,previous?.content??'')
+    const next=literalAssets(s.path,s.content)
+    for(const id of old.keys())requireThat(next.has(id),'Removed or renamed educational identity: '+id)
+    for(const [id,body] of next)if(old.get(id)!==body){
+      requireThat(pkg.assets.some(a=>a.id===id&&a.path===s.path),'Undeclared changed educational asset: '+id)
+    }
+  }
+}
+export function validateTreeFiles(tree,changed){
+  requireThat(tree?.truncated===false&&Array.isArray(tree.tree),'Incomplete exact-head Git tree')
+  for(const f of changed){
+    const entry=tree.tree.find(e=>e.path===f.filename)
+    requireThat(entry?.type==='blob'&&entry.mode==='100644'&&entry.sha===f.sha,'Non-regular file or tree mismatch: '+f.filename)
+  }
+}
+export function validateTrustedRun(run,expected){
+  requireThat(run?.id===expected.runId&&run.id!==expected.currentRunId&&run.path===WORKFLOW_PATH&&
+    run.event==='issue_comment'&&run.head_branch==='main'&&run.head_sha===expected.approvedMain&&
+    run.repository?.full_name===REPO&&run.head_repository?.full_name===REPO&&run.actor?.login==='lhanson-dev'&&
+    run.status==='completed'&&run.conclusion==='success'&&run.run_attempt===1,'Untrusted receipt workflow provenance')
+}
+export function validateReusableReceipt(old,current,run){
+  validateTrustedRun(run,{runId:Number(old?.runId),currentRunId:Number(current.runId),approvedMain:current.approvedMain})
+  requireThat(old.schemaVersion===1&&old.completed===true&&old.decision==='pass'&&!old.failure&&
+    old.reviewPr===current.reviewPr&&old.approvedMain===current.approvedMain&&old.model===current.model&&
+    old.reviewMethod==='fresh isolated Responses request, store=false'&&
+    old.inputFingerprint===current.inputFingerprint&&old.dependencyFingerprint===current.dependencyFingerprint&&
+    old.ci?.headSha===old.reviewHead&&old.ci?.conclusion==='success'&&
+    Number.isFinite(old.observedCostEstimateUsd)&&old.observedCostEstimateUsd>=0&&old.observedCostEstimateUsd<=MAX_RESERVE_USD,
+    'Receipt missing, altered, stale or not independently produced')
+  requireThat(validateVerdict(old.review,current.targets).decision==='pass','Previous educational result not PASS')
+  return old.review
 }

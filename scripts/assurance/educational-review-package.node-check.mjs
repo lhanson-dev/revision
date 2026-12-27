@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { MARKER,MANIFEST,REPO,PDF_SHA,DIMENSIONS,gitBlobSha,parseEvent,validateTarget,validatePackage,validateContent,reserve,validateVerdict,verifiedCiReceipt } from './educational-review-package.mjs'
+import { MARKER,MANIFEST,REPO,PDF_SHA,DIMENSIONS,gitBlobSha,parseEvent,validateTarget,validatePackage,validateContent,reserve,validateVerdict,verifiedCiReceipt,validateAssetDelta,validateTreeFiles,validateReusableReceipt,validateTrustedRun,WORKFLOW_PATH,MODEL } from './educational-review-package.mjs'
 const load=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 const scope=load('./data/educational-review-source-scope.json')
 const register=load('./data/aqa-business-7132-canonical-learner-assurance.json')
@@ -49,7 +49,7 @@ test('digest and omitted literal practice ID fail closed',()=>{
   assert.throws(()=>validateContent(f.pkg,[{...f.src,content:f.src.content+' changed'}],f.changed))
   const content=f.src.content+"\nconst hidden={id:'rev7132-hidden'}"
   const blobSha=gitBlobSha(content)
-  assert.throws(()=>validateContent(f.pkg,[{...f.src,content,blobSha}],f.changed.map(x=>x.filename===f.src.path?{...x,sha:blobSha}:x)))
+  assert.throws(()=>validateAssetDelta(f.pkg,[{...f.src,content:content.replace("id:'rev7132-hidden'","id:'a-level-network-hidden',prompt:'Omitted case'") }],[]))
 })
 test('stale CI and oversize input rejected',()=>{
   assert.throws(()=>verifiedCiReceipt([{name:'Revision CI',event:'pull_request',head_sha:base,status:'completed',conclusion:'success'}],[],head))
@@ -68,4 +68,43 @@ test('complete per-file and per-asset findings; no false pass',()=>{
   assert.throws(()=>validateVerdict(v,targets))
   v.decision='fail_hold'
   assert.equal(validateVerdict(v,targets).decision,'fail_hold')
+})
+
+test('AST guards changed and removed IDs, including existing non-rev7132 naming',()=>{
+  const f=two(),path=f.src.path
+  const before={path,content:"const item={id:'a-level-network-amendment-01',prompt:'Old case',answer:'Old answer'}"}
+  const after={path,content:before.content.replace('Old answer','New answer')}
+  assert.throws(()=>validateAssetDelta(f.pkg,[after],[before]))
+  const pkg={...f.pkg,assets:[{id:'a-level-network-amendment-01',path,requirementIds:f.pkg.requirementIds}]}
+  validateAssetDelta(pkg,[after],[before])
+  assert.throws(()=>validateAssetDelta(pkg,[{path,content:"const item={id:'different-id',prompt:'New case'}"}],[before]))
+  assert.throws(()=>validateAssetDelta(pkg,[{path,content:"const item={id:buildId(),prompt:'New case'}"}],[]))
+})
+test('candidate tree prohibits symlinks, executable files and incomplete listings',()=>{
+  const f=one(),tree={truncated:false,tree:f.changed.map(x=>({path:x.filename,type:'blob',mode:'100644',sha:x.sha}))}
+  validateTreeFiles(tree,f.changed)
+  assert.throws(()=>validateTreeFiles({...tree,truncated:true},f.changed))
+  assert.throws(()=>validateTreeFiles({...tree,tree:tree.tree.map(x=>({...x,mode:'120000'}))},f.changed))
+})
+test('reuse requires original successful owner trusted-main run and identical dependencies',()=>{
+  const targets=['asset:test']
+  const review={schemaVersion:1,decision:'pass',results:targets.map(id=>({id,dimensions:DIMENSIONS.map(dimension=>({dimension,status:'pass',evidence:'Verified'})),findings:[]})),limitations:['Not qualified human review','Not learner acceptance']}
+  const current={runId:'2',reviewPr:900,approvedMain:base,model:MODEL,targets,inputFingerprint:'same',dependencyFingerprint:'same'}
+  const old={...current,runId:'1',schemaVersion:1,completed:true,decision:'pass',reviewHead:head,ci:{headSha:head,conclusion:'success'},
+    reviewMethod:'fresh isolated Responses request, store=false',observedCostEstimateUsd:0.06,review}
+  const run={id:1,path:WORKFLOW_PATH,event:'issue_comment',head_branch:'main',head_sha:base,repository:repo,head_repository:repo,actor:{login:'lhanson-dev'},status:'completed',conclusion:'success',run_attempt:1}
+  assert.deepEqual(validateReusableReceipt(old,current,run),review)
+  for(const change of [{dependencyFingerprint:'changed'},{inputFingerprint:'changed'},{reviewPr:901},{approvedMain:head}])
+    assert.throws(()=>validateReusableReceipt(old,{...current,...change},run))
+  for(const change of [{event:'pull_request'},{conclusion:'failure'},{run_attempt:2},{head_branch:'candidate'},{actor:{login:'other'}}])
+    assert.throws(()=>validateReusableReceipt(old,current,{...run,...change}))
+  assert.throws(()=>validateReusableReceipt({...old,decision:'fail_hold'},current,run))
+  assert.throws(()=>validateReusableReceipt({...old,reviewMethod:'verified reuse of unchanged independent evidence'},current,run))
+})
+test('shared network runtime change restricted to network package',()=>{
+  const f=two(),path='src/app/ui/learn/NetworkDiagram.tsx'
+  const changed=[...f.changed,{filename:path,status:'added',sha:head}]
+  validatePackage({...f.pkg,files:[...f.pkg.files,path]},changed,register,scope)
+  const s=one()
+  assert.throws(()=>validatePackage({...s.pkg,files:[...s.pkg.files,path]},[...s.changed,{filename:path,status:'added',sha:head}],register,scope))
 })

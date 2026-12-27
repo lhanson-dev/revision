@@ -11,7 +11,7 @@ Use this file to find the governing source before substantive work.
 
 ## Technical foundation
 
-- Issue #880 reusable independent educational reviewer candidate (trusted-main declarative package, initial Business source scopes, live proof and reuse outstanding) → `docs/technical/Issue 880 Reusable Educational Assurance.md`.
+- Issue #880 reusable independent educational reviewer candidate (trusted-main declarative package, initial Business source scopes, bounded receipt reuse candidate, live proof outstanding) → `docs/technical/Issue 880 Reusable Educational Assurance.md`.
 
 - LF-05 39 original written-question **student-readable distinct dropdown labels** (metadata-only migration, tested titles, unchanged question IDs/fingerprints and saved answers) → `docs/technical/LF-05 Full-bank Written Practice Implementation.md`, `supabase/migrations/20261125220000_improve_lf05_question_selector_titles.sql`.
 
