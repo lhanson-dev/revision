@@ -51,3 +51,14 @@ The receipt independently recalculated both worked examples and all 12 final ans
 ## Documentation impact
 
 This is a learner-content implementation change, so this technical note, INDEX and deterministic tests accompany code in the **same branch**. It implements existing Course Learning Blueprint and Claims and Progress governance without changing normative desired behaviour. Historic candidate inventories, independent review receipts and source PDFs are unchanged. No ADR or new tracker is required.
+
+
+## 27 December 2026 — P0-01 financial statement interpretation follow-up
+
+PR #836 merged 14 December; its twelve exact-number items are present on main. The earlier candidate-status text above is historical. PR #854 merged 25 November with twenty original Business extended-response items, not calibrated marking. The consolidated exceptions PR #842 is still open. Source reverified from the actual Founder PDF in this session (42 pages, exact SHA-256 above).
+
+The current three pack topic-scope regression test established zero Strategic Position DataDrills before this package. Existing ratio methods are retained. This branch adds original Learn page `strategic-financial-statement-comparison` and two distinct self-check DataDrills `rev7132-372-financial-trend-01` and `rev7132-372-financial-peer-01`, via all three existing packs and the standard learner adapter. The page models extracting income-statement and balance-sheet figures and making a conditional decision. The two drills require calculations of six ratios using unfamiliar financial statements and evaluation over time or across peers. The activities are paper-answer/model-reveal only, not scored or independently verified learner work. No prior question identities, evidence, mocks, schema or marking engine change.
+
+Existing canonical candidate IDs addressed as additional **candidate supply**: BUS7132-ATOM-3.7.2-001 through -017 (statement interpretation, six calculation/interpretation pairs, limitations, time and peer comparisons). Exact page/drill identifiers above are the locators; no candidate is upgraded to adequate or independently assessed. PR #842 owns the outstanding canonical exception-register consolidation; do not create a parallel register. Update its existing evidence links after integration rather than overwrite main's 504-row provisional register from a stale branch.
+
+New tests independently recompute the example statements and ratios and check real three-pack adapter supply, unique stable IDs and unchanged 100-mark exam totals. At authoring, CI, independent A2/A3 review, signed-in browser acceptance and production release are outstanding. Existing review receipt on #836 does not certify these new assets. Written performance assessment and adaptive-loop acceptance remain #706 and #703–705; full paper assurance remains separate. No normative change, new feature or additional source licence. No claim of full course or full section assurance.
