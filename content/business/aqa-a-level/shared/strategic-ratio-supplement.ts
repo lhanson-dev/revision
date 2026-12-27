@@ -1,4 +1,5 @@
 import { learnCourseSchema } from '../../../learn-schema'
+import { financialComparisonPage } from './strategic-financial-comparison'
 
 /**
  * #698 AQA 7132 v2.0 §3.7.2, printed p25. Original worked methods.
@@ -97,7 +98,7 @@ export const strategicRatioSupplement = learnCourseSchema.parse({
             ],
           },
         ],
-      }],
+      }, financialComparisonPage],
     }],
   }],
 })
