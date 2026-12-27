@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { MARKER,MANIFEST,REPO,PDF_SHA,DIMENSIONS,gitBlobSha,parseEvent,validateTarget,validatePackage,validateContent,reserve,validateVerdict,verifiedCiReceipt,validateAssetDelta,validateTreeFiles,validateReusableReceipt,validateTrustedRun,WORKFLOW_PATH,MODEL } from './educational-review-package.mjs'
+import { MARKER,MANIFEST,REPO,PDF_SHA,DIMENSIONS,gitBlobSha,parseEvent,validateTarget,validatePackage,validateContent,reserve,validateVerdict,verifiedCiReceipt,validateAssetDelta,validateTreeFiles,validateReusableReceipt,WORKFLOW_PATH,MODEL } from './educational-review-package.mjs'
 const load=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 const scope=load('./data/educational-review-source-scope.json')
 const register=load('./data/aqa-business-7132-canonical-learner-assurance.json')
@@ -48,7 +48,6 @@ test('digest and omitted literal practice ID fail closed',()=>{
   const f=one()
   assert.throws(()=>validateContent(f.pkg,[{...f.src,content:f.src.content+' changed'}],f.changed))
   const content=f.src.content+"\nconst hidden={id:'rev7132-hidden'}"
-  const blobSha=gitBlobSha(content)
   assert.throws(()=>validateAssetDelta(f.pkg,[{...f.src,content:content.replace("id:'rev7132-hidden'","id:'a-level-network-hidden',prompt:'Omitted case'") }],[]))
 })
 test('stale CI and oversize input rejected',()=>{
