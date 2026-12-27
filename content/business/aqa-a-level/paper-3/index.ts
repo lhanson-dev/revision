@@ -19,6 +19,7 @@ import { networkPractice } from '../shared/network-practice'
 import { businessFinancialConstructionDrills } from '../shared/financial-construction-practice'
 import { businessPositioningMapDrills } from '../shared/marketing-positioning-practice'
 import { businessMarketingMixDrills } from '../shared/marketing-mix-practice'
+import { financialComparisonDrills } from '../shared/strategic-financial-comparison'
 import { caseStudies } from '../shared/cases'
 import { examTechnique } from '../shared/exam-technique'
 import { exams } from './exam'
@@ -33,7 +34,7 @@ export const businessAqaALevel7132Paper3 = contentPackSchema.parse({
   questions,
   practiceBank: [...aqaBusinessQuestionBank, ...businessFinanceNumericPracticeBank, ...businessPurposeProfitNumericBank, ...businessExternalEnvironmentBank, ...businessDecisionTreeNumericalBank, ...businessMarketingQuantitativeBank, ...businessOperationsPerformanceBank, ...businessOperationsInventoryBank, ...businessStrategicRatioBank],
   caseStudies,
-  dataDrills: [...dataDrills, ...networkPractice, ...businessFinancialConstructionDrills, ...businessPositioningMapDrills, ...businessMarketingMixDrills],
+  dataDrills: [...dataDrills, ...networkPractice, ...businessFinancialConstructionDrills, ...businessPositioningMapDrills, ...businessMarketingMixDrills, ...financialComparisonDrills],
   examTechnique,
   exams,
 })
