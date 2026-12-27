@@ -34,3 +34,10 @@ This is a *review request*, **not** merge approval. GitHub OWNER identity, curre
 ## Documentation impact
 
 This candidate updates only the pre-existing trusted reviewer workflow, trusted reviewer script and its contract tests, plus this technical contract and INDEX pointer. No normative authority, learner content, source-licence status, historic review receipt or release approval is changed. Issue #698 remains open; #706/#813 continue to own authentic extended-writing requirements and A4 calibration.
+
+
+## 27 December 2026 — proposed #878 extension
+
+P0-01 draft content PR #878 adds one comparative financial statement Learn page and two unscored self-check exercises. This separate reviewer infrastructure branch extends the existing trusted-main OWNER-triggered reviewer only to those three IDs, with bounded original source assets and all three existing ContentPack sources. It adds explicit reconstruction of six illustrative financial positions, all requested ratios and comparisons, checks source rights and instructional/assessment honesty, and preserves the existing cost ceiling and read-only exact-head CI, source blob and fail-closed result guards. No PDF bytes, official questions or candidate code execution. No learner-facing change, source licence change, review verdict or release approval.
+
+Sequence: this infrastructure PR must pass its own CI and Founder-approved merge. Refresh #878 against then-current main and verify all nine CI jobs before posting the existing owner review marker with the exact #878 head. Retain and adjudicate the resulting receipt, including any FAIL/HOLD. #878 needs its own explicit Founder merge approval and learner acceptance; #698 remains open. This extension does not certify independently marked written work or whole-section adequacy.
