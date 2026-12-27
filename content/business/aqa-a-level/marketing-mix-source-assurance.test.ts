@@ -38,7 +38,7 @@ describe('Issue #698 AQA Business §3.3.4 Boston Matrix and 7Ps published learne
   it('supplies two original unscored Marketing exercises without changing prior activity identities', () => {
     for (const pack of packs) {
       const adapter = createLearningContentAdapter(pack)
-      expect(adapter.listDataDrills()).toHaveLength(32)
+      expect(adapter.listDataDrills()).toHaveLength(34)
       const marketing = adapter.listDataDrills('marketing')
       expect(marketing).toHaveLength(6)
       expect(marketing.slice(-2).map(d => d.id)).toEqual(newDrillIds)
