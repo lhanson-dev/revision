@@ -141,6 +141,29 @@ export const SETTINGS = Object.freeze({
       'rev7132-3.7.2-inventory-turnover-books-02',
     ],
   },
+  878: {
+    section: '3.7.2', printedPages: [25], questionBatch: '3.7', questionIds: [],
+    scope: [
+      'Founder-supplied AQA A-level Business 7132 v2.0 14 June 2023, section 3.7.2 printed page 25; PDF SHA-256 3217d9dc75aedcf3be14fb95f3d11d536e0626cf10111bc058d9add8a5fce332',
+      'Assess financial performance using balance sheets, income statements, ROCE, current ratio, gearing, payables days, receivables days and inventory turnover; evaluate ratio analysis including comparisons over time and between businesses',
+      'Source names ratios but does not specify every formula convention or item tariff; challenge stated Revision conventions and any ambiguity rather than invent official formula wording',
+      'New statement lesson and two distinct original paper-answer model-reveal exercises are unscored, not independently marked learner workings, AO3/AO4, or mastery evidence',
+      'Existing twelve exact-number questions are context only and not newly reviewed; preserve their identities and the existing three Business 100-mark papers',
+      'REFERENCE_ONLY: no protected source prose, past papers, mark schemes or PDF bytes supplied',
+    ],
+    paths: [
+      'content/business/aqa-a-level/shared/strategic-financial-comparison.ts',
+      'content/business/aqa-a-level/shared/strategic-ratio-supplement.ts',
+      'content/business/aqa-a-level/shared/learn.ts',
+      'content/business/aqa-a-level/strategic-financial-comparison.test.ts',
+      'content/business/aqa-a-level/data-drill-topic-scope.test.ts',
+    ],
+    reviewedItemIds: [
+      'strategic-financial-statement-comparison',
+      'rev7132-372-financial-trend-01',
+      'rev7132-372-financial-peer-01',
+    ],
+  },
   809: {
     section: '3.2.2', printedPages: [14], questionBatch: '3.2', questionIds: [],
     scope: [
@@ -378,6 +401,11 @@ async function run() {
         'Check both source-named higher-order obligations: reading financial statement data and evaluating the value of ratios through over-time/peer comparison. Mark these as unverified if not actually independently assessed by the 12 final-number items.',
         'Inspect the real three Business ContentPacks, old 3.7:q15–q20/q37 context, the existing adapter, new Practice bank exact mapping and calculation scorer. Prevent duplicates and ensure all 12 results route to the correct new Learn page and do not credit unintended skill or writing mastery.',
         'Verify published question marks and commands are labelled as original one-mark calculation practice rather than official AQA tariff claims; do not certify method marks, genuine AO3/AO4, qualified AQA marking, student saved Plan recheck or complete section adequacy without separate evidence.',
+      ] : []),
+      ...(id===878 ? [
+        'Independently reconstruct each of the six example financial positions from the original scenario figures: assets must equal liabilities plus equity, and operating profit, capital employed and every requested ratio must reconcile. Recalculate all required results directly from the learner prompts rather than the author tests or answer text.',
+        'Challenge financial statement extraction, period and unit consistency, end-year versus average balances, formula conventions, interpretation and any unsupported causal certainty. Check that the learner can select the figures, compare profitability, liquidity, debt and working capital, and reach a supported conditional decision with alternatives.',
+        'Verify exact three-pack Learn and topic-scoped DataDrill integration and the distinction between paper-based self-check and independently assessed performance. Reject false AO3/AO4, method-marking, official item tariff or full section mastery claims. Existing ratio questions and paper structures are not new review targets.',
       ] : []),
       ...(id===820 ? [
         'Independently read the actual chart series and recompute every plotted coordinate and threshold: order at 800 on day 10, delivery day 16 from 200 to 1,800, six-day lead time and 1,600 replenished packets. Find arithmetic or chronology errors and reject misleading graph labels.',
