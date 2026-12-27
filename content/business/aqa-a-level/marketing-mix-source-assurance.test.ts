@@ -43,7 +43,7 @@ describe('Issue #698 AQA Business §3.3.4 Boston Matrix and 7Ps published learne
       expect(marketing).toHaveLength(6)
       expect(marketing.slice(-2).map(d => d.id)).toEqual(newDrillIds)
       const all = pack.dataDrills
-      expect(new Set(all.map(d => d.id)).size).toBe(32)
+      expect(new Set(all.map(d => d.id)).size).toBe(34)
       expect(all.slice(0,25).map(d => d.id)).toEqual(
         Array.from({ length:25 }, (_, i) => `a-level-data-drill-${String(i+1).padStart(2,'0')}`))
       expect(marketing.some(d => d.id === 'rev7132-333-positioning-map-01')).toBe(true)
