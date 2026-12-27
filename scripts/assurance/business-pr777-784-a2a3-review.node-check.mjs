@@ -26,7 +26,7 @@ function valid(config, severity='pass') {
 }
 describe('exact-head trusted owner trigger',()=>{
   it('accepts only allowed exact-head SHA comments from Owner on selected PRs',()=>{
-    for(const id of [777,784,805,820,836]) {
+    for(const id of [777,784,805,820,836,878]) {
       const parsed=parseTrustedEvent(event(id))
       assert.equal(parsed.id,id)
       assert.equal(parsed.head,head)
@@ -35,7 +35,7 @@ describe('exact-head trusted owner trigger',()=>{
     }
   })
   it('accepts actual GitHub OWNER CRLF two-line comments for every allowed PR, without permitting suffixes',()=>{
-    for(const id of [777,784,805,820,836]) {
+    for(const id of [777,784,805,820,836,878]) {
       for(const body of [
         MARKER+'\r\nhead_sha: '+head,
         MARKER+'\r\nhead_sha: '+head+'\r\n',
@@ -139,6 +139,29 @@ describe('exact-head trusted owner trigger',()=>{
     assert.throws(()=>parseTrustedEvent({...event(836),comment:{...event(836).comment,user:{login:'attacker'}}}))
     const workflow=readFileSync('.github/workflows/business-pr777-784-independent-a2a3.yml','utf8')
     assert.match(workflow,/github\.event\.issue\.number == 836/)
+  })
+  it('allows #878 only for the three original comparative statement assets',()=>{
+    const c=SETTINGS[878]
+    assert.equal(c.section,'3.7.2')
+    assert.deepEqual(c.printedPages,[25])
+    assert.deepEqual(c.questionIds,[])
+    assert.deepEqual(c.reviewedItemIds,[
+      'strategic-financial-statement-comparison',
+      'rev7132-372-financial-trend-01',
+      'rev7132-372-financial-peer-01',
+    ])
+    assert.ok(c.paths.includes('content/business/aqa-a-level/shared/strategic-financial-comparison.ts'))
+    assert.ok(c.paths.includes('content/business/aqa-a-level/shared/strategic-ratio-supplement.ts'))
+    assert.ok(c.paths.includes('content/business/aqa-a-level/shared/learn.ts'))
+    assert.ok(!c.paths.some(p=>p.toLowerCase().endsWith('.pdf')))
+    for(const term of ['balance sheets','income statements','over time','between businesses','unscored','REFERENCE_ONLY']) {
+      assert.ok(c.scope.join(' ').includes(term))
+    }
+    assert.equal(parseTrustedEvent(event(878)).id,878)
+    assert.throws(()=>parseTrustedEvent(event(878,REPAIR_MARKER+'\nhead_sha: '+head)))
+    assert.throws(()=>parseTrustedEvent({...event(878),comment:{...event(878).comment,user:{login:'attacker'}}}))
+    const workflow=readFileSync('.github/workflows/business-pr777-784-independent-a2a3.yml','utf8')
+    assert.match(workflow,/github\.event\.issue\.number == 878/)
   })
   it('rejects PR spoof, altered identity, whitespace, arbitrary body and SHA injection',()=>{
     const attempts=[
