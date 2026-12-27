@@ -85,7 +85,7 @@ describe('Issue #698 — original AQA Business §3.4.2 operational-measures corr
         expect(question).not.toHaveProperty('validatedWorking')
         expect(question).not.toHaveProperty('awardedSkillMastery')
       }
-      expect(pack.dataDrills).toHaveLength(32)
+      expect(pack.dataDrills).toHaveLength(34)
       expect(pack.exams).toHaveLength(1)
       // The three original published mock papers and their 100-mark
       // component contracts remain intact; question count differs by paper.
