@@ -29,7 +29,13 @@
     "content/business/aqa-a-level/data-drill-topic-scope.test.ts",
     "content/business/aqa-a-level/strategic-financial-comparison.test.ts",
     "content/business/aqa-a-level/content.test.ts",
-    "content/business/aqa-a-level/strategic-decision-assurance.test.ts"
+    "content/business/aqa-a-level/strategic-decision-assurance.test.ts",
+    "content/business/aqa-a-level/financial-construction-practice.test.ts",
+    "content/business/aqa-a-level/graph-construction-practice.test.ts",
+    "content/business/aqa-a-level/marketing-mix-source-assurance.test.ts",
+    "content/business/aqa-a-level/marketing-positioning-assurance.test.ts",
+    "content/business/aqa-a-level/operations-performance-source-assurance.test.ts",
+    "src/engine/content/content-adapter.test.ts"
   ],
   "assets": [
     {
