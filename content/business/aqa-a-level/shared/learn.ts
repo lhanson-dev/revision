@@ -4,6 +4,7 @@ import { marketingMixSupplement } from './marketing-mix-supplement'
 import { operationsPerformanceSupplement } from './operations-performance-supplement'
 import { operationsInventoryChartSupplement } from './operations-inventory-chart-supplement'
 import { strategicRatioSupplement } from './strategic-ratio-supplement'
+import { strategicDecisionPage } from './strategic-decision-practice'
 
 type FastPathAsset = {
   node_id: string
@@ -161,7 +162,7 @@ export const learn: LearnCourse = {
       id: topicId,
       topicId,
       title: fastPath?.title ?? authored?.title ?? topicTitles[topicId],
-      groups: [...(authored?.groups ?? []), ...(supplement?.groups ?? []), ...(operationsSupplement?.groups ?? []), ...(inventoryChartSupplement?.groups ?? []), ...(ratioSupplement?.groups ?? []), ...(fastPath?.groups ?? [])],
+      groups: [...(authored?.groups ?? []), ...(supplement?.groups ?? []), ...(operationsSupplement?.groups ?? []), ...(inventoryChartSupplement?.groups ?? []), ...(ratioSupplement?.groups ?? []), ...(topicId === 'strategic-position' ? [{ id: 'strategic-decision-alignment-guide', title: 'Align strategy and functions', pages: [strategicDecisionPage] }] : []), ...(fastPath?.groups ?? [])],
     }
   }).filter((chapter) => chapter.groups.length > 0),
 }

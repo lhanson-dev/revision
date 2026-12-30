@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "qualification": "aqa-7132",
+  "sourceSha256": "3217d9dc75aedcf3be14fb95f3d11d536e0626cf10111bc058d9add8a5fce332",
+  "rights": "REVISION_OWNED_ORIGINAL",
+  "section": "3.7.1",
+  "requirementIds": [
+    "BUS7132-ATOM-3.7.1-001",
+    "BUS7132-ATOM-3.7.1-002",
+    "BUS7132-ATOM-3.7.1-003",
+    "BUS7132-ATOM-3.7.1-004",
+    "BUS7132-ATOM-3.7.1-005",
+    "BUS7132-ATOM-3.7.1-006",
+    "BUS7132-ATOM-3.7.1-007",
+    "BUS7132-ATOM-3.7.1-008",
+    "BUS7132-ATOM-3.7.1-009",
+    "BUS7132-ATOM-3.7.1-010",
+    "BUS7132-ATOM-3.7.1-011",
+    "BUS7132-ATOM-3.7.1-012",
+    "BUS7132-ATOM-3.7.1-013",
+    "BUS7132-ATOM-3.7.1-014"
+  ],
+  "files": [
+    "content/business/aqa-a-level/shared/strategic-decision-practice.ts",
+    "content/business/aqa-a-level/shared/learn.ts",
+    "content/business/aqa-a-level/paper-1/index.ts",
+    "content/business/aqa-a-level/paper-2/index.ts",
+    "content/business/aqa-a-level/paper-3/index.ts",
+    "content/business/aqa-a-level/data-drill-topic-scope.test.ts",
+    "content/business/aqa-a-level/strategic-financial-comparison.test.ts",
+    "content/business/aqa-a-level/content.test.ts",
+    "content/business/aqa-a-level/strategic-decision-assurance.test.ts",
+    "content/business/aqa-a-level/financial-construction-practice.test.ts",
+    "content/business/aqa-a-level/graph-construction-practice.test.ts",
+    "content/business/aqa-a-level/marketing-mix-source-assurance.test.ts",
+    "content/business/aqa-a-level/marketing-positioning-assurance.test.ts",
+    "content/business/aqa-a-level/operations-performance-source-assurance.test.ts",
+    "src/engine/content/content-adapter.test.ts"
+  ],
+  "assets": [
+    {
+      "id": "strategic-decision-alignment-method",
+      "path": "content/business/aqa-a-level/shared/strategic-decision-practice.ts",
+      "requirementIds": [
+        "BUS7132-ATOM-3.7.1-001",
+        "BUS7132-ATOM-3.7.1-002",
+        "BUS7132-ATOM-3.7.1-003",
+        "BUS7132-ATOM-3.7.1-004",
+        "BUS7132-ATOM-3.7.1-005",
+        "BUS7132-ATOM-3.7.1-006",
+        "BUS7132-ATOM-3.7.1-007",
+        "BUS7132-ATOM-3.7.1-008",
+        "BUS7132-ATOM-3.7.1-009",
+        "BUS7132-ATOM-3.7.1-010",
+        "BUS7132-ATOM-3.7.1-011",
+        "BUS7132-ATOM-3.7.1-012",
+        "BUS7132-ATOM-3.7.1-013",
+        "BUS7132-ATOM-3.7.1-014"
+      ]
+    },
+    {
+      "id": "internal-function-01",
+      "path": "content/business/aqa-a-level/shared/strategic-decision-practice.ts",
+      "requirementIds": [
+        "BUS7132-ATOM-3.7.1-012"
+      ]
+    },
+    {
+      "id": "external-function-01",
+      "path": "content/business/aqa-a-level/shared/strategic-decision-practice.ts",
+      "requirementIds": [
+        "BUS7132-ATOM-3.7.1-013"
+      ]
+    },
+    {
+      "id": "objective-strategy-01",
+      "path": "content/business/aqa-a-level/shared/strategic-decision-practice.ts",
+      "requirementIds": [
+        "BUS7132-ATOM-3.7.1-007",
+        "BUS7132-ATOM-3.7.1-009",
+        "BUS7132-ATOM-3.7.1-014"
+      ]
+    },
+    {
+      "id": "swot-judgement-01",
+      "path": "content/business/aqa-a-level/shared/strategic-decision-practice.ts",
+      "requirementIds": [
+        "BUS7132-ATOM-3.7.1-011"
+      ]
+    },
+    {
+      "id": "rev7132-371-functional-swot-case-01",
+      "path": "content/business/aqa-a-level/shared/strategic-decision-practice.ts",
+      "requirementIds": [
+        "BUS7132-ATOM-3.7.1-007",
+        "BUS7132-ATOM-3.7.1-008",
+        "BUS7132-ATOM-3.7.1-009",
+        "BUS7132-ATOM-3.7.1-010",
+        "BUS7132-ATOM-3.7.1-011",
+        "BUS7132-ATOM-3.7.1-012",
+        "BUS7132-ATOM-3.7.1-013",
+        "BUS7132-ATOM-3.7.1-014"
+      ]
+    }
+  ]
+}
