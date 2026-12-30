@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { MARKER,MANIFEST,REPO,PDF_SHA,DIMENSIONS,gitBlobSha,parseEvent,validateTarget,validatePackage,validateContent,reserve,validateVerdict,verifiedCiReceipt,validateAssetDelta,validateTreeFiles,validateReusableReceipt,WORKFLOW_PATH,MODEL } from './educational-review-package.mjs'
+import { MARKER,MANIFEST,REPO,PDF_SHA,DIMENSIONS,gitBlobSha,parseEvent,validateTarget,validatePackage,validateContent,reserve,validateVerdict,verifiedCiReceipt,validateAssetDelta,validateTreeFiles,validateReusableReceipt,WORKFLOW_PATH,MODEL,planReviewBatches,combineBatchVerdicts } from './educational-review-package.mjs'
 const load=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 const scope=load('./data/educational-review-source-scope.json')
 const register=load('./data/aqa-business-7132-canonical-learner-assurance.json')
@@ -106,4 +106,32 @@ test('shared network runtime change restricted to network package',()=>{
   validatePackage({...f.pkg,files:[...f.pkg.files,path]},changed,register,scope)
   const s=one()
   assert.throws(()=>validatePackage({...s.pkg,files:[...s.pkg.files,path]},[...s.changed,{filename:path,status:'added',sha:head}],register,scope))
+})
+
+
+test('realistic content and shared adapter test changes use complete bounded batches',()=>{
+  const f=one()
+  const paths=Array.from({length:14},(_,i)=>'content/business/aqa-a-level/case-'+i+'.test.ts')
+  paths.push('src/engine/content/content-adapter.test.ts')
+  const changed=[...f.changed,...paths.map(filename=>({filename,status:'modified',sha:head}))]
+  validatePackage({...f.pkg,files:[f.src.path,...paths]},changed,register,scope)
+  const sources=[f.src,...paths.map(path=>({path,content:'// checked test fixture',blobSha:head}))]
+  const targets=['asset:'+f.pkg.assets[0].id,...sources.map(s=>'file:'+s.path)]
+  const input={authorCandidateFiles:sources,assets:f.pkg.assets,targets}
+  const batches=planReviewBatches(input)
+  assert.equal(batches.length,2)
+  assert.deepEqual(batches.flatMap(b=>b.input.targets).sort(),[...targets].sort())
+  assert.ok(batches.every(b=>b.input.authorCandidateFiles.some(s=>s.path===f.src.path)))
+  for(const b of batches)for(const target of b.input.targets.filter(t=>t.startsWith('file:')))
+    assert.ok(b.input.authorCandidateFiles.some(s=>'file:'+s.path===target))
+  assert.throws(()=>planReviewBatches({...input,targets:targets.slice(1)}))
+  assert.throws(()=>planReviewBatches({...input,authorCandidateFiles:[{...f.src,content:'x'.repeat(101000)},...sources.slice(1)]}))
+  const verdicts=batches.map(b=>({schemaVersion:1,decision:'pass',limitations:['Not human approval','Not learner acceptance'],
+    results:b.input.targets.map(id=>({id,dimensions:DIMENSIONS.map(dimension=>({dimension,status:'pass',evidence:'Evidence'})),findings:[]}))}))
+  assert.equal(combineBatchVerdicts(verdicts,batches,targets).decision,'pass')
+  assert.throws(()=>combineBatchVerdicts(verdicts.slice(1),batches,targets))
+  verdicts[1].results[0].dimensions[0].status='material'
+  verdicts[1].results[0].findings.push({severity:'material',issueType:'test',evidence:'Weakened assertion',recommendedCorrection:'Restore assertion',affectedArtifact:'test',resolutionStatus:'open'})
+  verdicts[1].decision='fail_hold'
+  assert.equal(combineBatchVerdicts(verdicts,batches,targets).decision,'fail_hold')
 })

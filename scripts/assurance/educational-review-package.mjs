@@ -11,7 +11,10 @@ export const MAX_RESERVE_USD=0.85
 export const MODEL='gpt-5.6-terra'
 export const MAX_OUTPUT=9500
 export const WORKFLOW_PATH='.github/workflows/reusable-educational-review.yml'
-export const MAX_TARGETS=16
+export const MAX_TARGETS=24
+export const MAX_BATCH_TARGETS=16
+export const MAX_BATCHES=3
+export const MAX_PACKAGE_BYTES=150000
 export const NETWORK_RUNTIME_PATHS=Object.freeze(['content/learn-schema.ts','content/schema.ts','src/app/ui/learn/Quantitative.tsx','src/app/ui/learn/NetworkDiagram.tsx','src/app/ui/learn/LearnBlockRenderer.tsx','src/app/practice-calculation.ts','src/app/skill-recheck.ts','scripts/assurance/issue-698-business-diagram-learning.test.ts','scripts/assurance/issue-698-business-network-scored.test.ts'])
 export const PDF_SHA='3217d9dc75aedcf3be14fb95f3d11d536e0626cf10111bc058d9add8a5fce332'
 export const sha256=x=>createHash('sha256').update(x).digest('hex')
@@ -39,6 +42,7 @@ export function classifyPath(path){
   if(typeof path!=='string'||path.length>180||!/^[-A-Za-z0-9_./ ]+$/.test(path)||
     path.split('/').some(s=>!s||s==='.'||s==='..'))return 'blocked'
   if(path===MANIFEST)return 'manifest'
+  if(path==='src/engine/content/content-adapter.test.ts')return 'review'
   if(NETWORK_RUNTIME_PATHS.includes(path))return 'network-runtime'
   if(/^content\/business\/aqa-a-level\/shared\/[a-z0-9-]+\.ts$/.test(path)||
      /^content\/business\/aqa-a-level\/paper-[123]\/index\.ts$/.test(path)||
@@ -66,7 +70,7 @@ export function validatePackage(pkg,changed,register,scope){
     classifyPath(file.filename)!=='blocked'&&(classifyPath(file.filename)!=='network-runtime'||pkg.section==='3.10.3'),'Unsupported change: '+file.filename)
   requireThat(changed.some(f=>f.filename===MANIFEST),'Manifest must change on candidate head')
   const required=changed.filter(f=>['review','network-runtime'].includes(classifyPath(f.filename))).map(f=>f.filename)
-  requireThat(required.length>0&&required.length<=12&&same(pkg.files,required),'Omitted or unexpected changed review file')
+  requireThat(required.length>0&&required.length<=20&&same(pkg.files,required),'Omitted or unexpected changed review file')
   requireThat(Array.isArray(pkg.assets)&&pkg.assets.length>0&&pkg.assets.length<=30&&unique(pkg.assets.map(a=>a?.id)),'Invalid asset inventory')
   for(const a of pkg.assets)requireThat(exactKeys(a,['id','path','requirementIds'])&&idPattern.test(a.id)&&pkg.files.includes(a.path)&&
     unique(a.requirementIds)&&a.requirementIds.length>0&&a.requirementIds.every(x=>pkg.requirementIds.includes(x)),'Invalid asset mapping')
@@ -87,7 +91,7 @@ export function validateContent(pkg,sources,changed){
       requireThat(s.content.includes("'"+a.id+"'")||s.content.includes('"'+a.id+'"'),'Asset ID absent from exact content')
     }
   }
-  requireThat(total<=MAX_BYTES,'Candidate byte budget exceeded')
+  requireThat(total<=MAX_PACKAGE_BYTES,'Candidate package byte budget exceeded')
 }
 export function reserve(input){
   const bytes=Buffer.byteLength(JSON.stringify(input))
@@ -178,4 +182,47 @@ export function validateReusableReceipt(old,current,run){
     'Receipt missing, altered, stale or not independently produced')
   requireThat(validateVerdict(old.review,current.targets).decision==='pass','Previous educational result not PASS')
   return old.review
+}
+
+
+// Every target has exactly one verdict. Full production-file context accompanies
+// each batch; test files are supplied in full to the batch reviewing that file.
+// No candidate-selected slicing, test execution, or exemption from review.
+export function planReviewBatches(input){
+  const all=input.authorCandidateFiles
+  const testFile=p=>/\.(?:test|spec)\.tsx?$/.test(p)
+  const production=all.filter(s=>!testFile(s.path))
+  const testSources=all.filter(s=>testFile(s.path))
+  requireThat(production.length>0&&same(input.targets,[
+    ...input.assets.map(a=>'asset:'+a.id),...all.map(s=>'file:'+s.path)
+  ]),'Incomplete batch inventory')
+  requireThat(input.assets.every(a=>production.some(s=>s.path===a.path)),'Educational assets must be mapped to production source')
+  const ordered=[...input.assets.map(a=>'asset:'+a.id),...production.map(s=>'file:'+s.path),...testSources.map(s=>'file:'+s.path)]
+  requireThat(ordered.length<=MAX_TARGETS,'Package target limit')
+  const batches=[]
+  let cursor=0
+  while(cursor<ordered.length){
+    let batch=null
+    for(let n=Math.min(MAX_BATCH_TARGETS,ordered.length-cursor);n>0;n--){
+      const targets=ordered.slice(cursor,cursor+n)
+      const payload={...input,targets,authorCandidateFiles:[...production,...testSources.filter(s=>targets.includes('file:'+s.path))]}
+      if(Buffer.byteLength(JSON.stringify(payload))<=MAX_BYTES){
+        batch={input:payload,reservedUsd:reserve(payload)}
+        break
+      }
+    }
+    requireThat(batch,'Cannot fit complete source context into bounded review')
+    batches.push(batch);cursor+=batch.input.targets.length
+    requireThat(batches.length<=MAX_BATCHES,'Too many review batches')
+  }
+  requireThat(same(batches.flatMap(b=>b.input.targets),input.targets),'Missing or duplicated batch target')
+  requireThat(batches.reduce((sum,b)=>sum+b.reservedUsd,0)<=MAX_RESERVE_USD,'Aggregate review cost cap exceeded')
+  return batches
+}
+export function combineBatchVerdicts(reviews,batches,targets){
+  requireThat(reviews.length===batches.length,'Incomplete batch verdicts')
+  const checked=reviews.map((review,i)=>validateVerdict(review,batches[i].input.targets))
+  const combined={schemaVersion:1,decision:checked.some(r=>r.decision==='fail_hold')?'fail_hold':'pass',
+    results:checked.flatMap(r=>r.results),limitations:[...new Set(checked.flatMap(r=>r.limitations))]}
+  return validateVerdict(combined,targets)
 }
