@@ -41,7 +41,7 @@ describe('P0-01 #698 §3.7.2 statement interpretation and comparison', () => {
       const pages = pack.learn!.chapters.flatMap(chapter=>chapter.groups.flatMap(group=>group.pages))
       expect(pages.filter(page=>page.id===financialComparisonPage.id)).toEqual([financialComparisonPage])
       const adapter = createLearningContentAdapter(pack)
-      const drills = adapter.listDataDrills('strategic-position')
+      const drills = adapter.listDataDrills('strategic-position').filter(drill => financialComparisonDrills.some(finance => finance.id === drill.id))
       expect(drills.map(drill=>drill.id)).toEqual(financialComparisonDrills.map(drill=>drill.id))
       for (const drill of drills) {
         expect(drill.answer).toContain('unscored self-check')

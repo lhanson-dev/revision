@@ -15,20 +15,20 @@ const expectedCountByTopic: Record<string, number> = {
   operations: 4,
   finance: 16,
   hr: 2,
-  'strategic-position': 2,
+  'strategic-position': 3,
   'strategic-direction': 0,
   'strategic-methods': 0,
   'strategic-change': 3,
 }
 
 describe('Issue #698 — existing Business data drills respect selected course topic', () => {
-  it('classifies all 34 published Business exercises without changing original IDs or duplicates', () => {
+  it('classifies all 35 published Business exercises without changing original IDs or duplicates', () => {
     for (const pack of businessPacks) {
       const adapter = createLearningContentAdapter(pack)
       const all = adapter.listDataDrills()
       const validTopics = new Set(pack.topics.map(topic => topic.id))
-      expect(all).toHaveLength(34)
-      expect(new Set(all.map(item => item.id)).size).toBe(34)
+      expect(all).toHaveLength(35)
+      expect(new Set(all.map(item => item.id)).size).toBe(35)
       expect(all.every(item => item.topic && validTopics.has(item.topic))).toBe(true)
       expect(all.slice(0, 25).map(item => item.id)).toEqual(Array.from(
         { length: 25 }, (_, index) => `a-level-data-drill-${String(index + 1).padStart(2, '0')}`,
@@ -43,6 +43,7 @@ describe('Issue #698 — existing Business data drills respect selected course t
         'rev7132-334-seven-ps-01',
         'rev7132-372-financial-trend-01',
         'rev7132-372-financial-peer-01',
+        'rev7132-371-functional-swot-case-01',
       ])
       for (const [topicId, count] of Object.entries(expectedCountByTopic)) {
         const scoped = adapter.listDataDrills(topicId)
