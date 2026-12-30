@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "sourceSha256": "3217d9dc75aedcf3be14fb95f3d11d536e0626cf10111bc058d9add8a5fce332",
+  "rights": "REFERENCE_ONLY",
+  "sourceRecord": "AQA 7132 v2.0 14 June 2023, Founder original verified 27 December 2026; structured alignment facts only; provisional atomic IDs are not a denominator or examiner approval",
+  "sections": [
+    {
+      "id": "3.7.1",
+      "page": 24,
+      "facts": [
+        "Mission drivers; corporate objectives and ownership, short-term pressures, internal/external context; mission-to-objective-to-strategy relationships; tactics versus strategy; strategic influence on functional decisions; internal/external influences on functional decisions and objectives; SWOT usefulness and limitations."
+      ]
+    },
+    {
+      "id": "3.7.2",
+      "page": 25,
+      "facts": [
+        "Financial statement interpretation; ROCE, current ratio, gearing, receivables/payables days and inventory turnover; comparison over time or across firms and limitations of ratios. Formula conventions must be explicit; calculation alone is not comparative judgement."
+      ]
+    },
+    {
+      "id": "3.10.3",
+      "page": 31,
+      "facts": [
+        "Implementation effectiveness, leadership and communication, organisational structure; network analysis usefulness; actual network diagram interpretation and amendment; critical path and total float. Text-only substitution cannot establish diagram competence."
+      ]
+    }
+  ]
+}
