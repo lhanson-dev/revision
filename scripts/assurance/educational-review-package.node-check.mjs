@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { MARKER,MANIFEST,REPO,PDF_SHA,DIMENSIONS,gitBlobSha,parseEvent,validateTarget,validatePackage,validateContent,reserve,validateVerdict,verifiedCiReceipt,validateAssetDelta,validateTreeFiles,validateReusableReceipt,WORKFLOW_PATH,MODEL,planReviewBatches,combineBatchVerdicts } from './educational-review-package.mjs'
+import { MARKER,MANIFEST,REPO,PDF_SHA,DIMENSIONS,gitBlobSha,parseEvent,validateTarget,validatePackage,validateContent,reserve,validateVerdict,verifiedCiReceipt,validateAssetDelta,validateTreeFiles,validateReusableReceipt,WORKFLOW_PATH,MODEL,planReviewBatches,combineBatchVerdicts,responseSchema,normalizeResponse } from './educational-review-package.mjs'
 const load=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'))
 const scope=load('./data/educational-review-source-scope.json')
 const register=load('./data/aqa-business-7132-canonical-learner-assurance.json')
@@ -134,4 +134,30 @@ test('realistic content and shared adapter test changes use complete bounded bat
   verdicts[1].results[0].findings.push({severity:'material',issueType:'test',evidence:'Weakened assertion',recommendedCorrection:'Restore assertion',affectedArtifact:'test',resolutionStatus:'open'})
   verdicts[1].decision='fail_hold'
   assert.equal(combineBatchVerdicts(verdicts,batches,targets).decision,'fail_hold')
+})
+
+
+test('wire v2 schema requires every target, dimension and both explicit limitations',()=>{
+  const targets=Array.from({length:16},(_,i)=>'file:content/business/aqa-a-level/case-'+i+'.test.ts')
+  const schema=responseSchema(targets)
+  assert.equal(schema.properties.results.required.length,16)
+  assert.equal(schema.properties.results.properties.t16.description,targets[15])
+  assert.equal(schema.properties.results.properties.t1.properties.dimensions.required.length,7)
+  assert.deepEqual(schema.properties.limitations.required,['humanReview','learnerAcceptance'])
+  const response={schemaVersion:2,decision:'pass',limitations:{humanReview:'Not qualified examiner calibration',learnerAcceptance:'Not authenticated production testing'},
+    results:Object.fromEntries(targets.map((_,i)=>['t'+(i+1),{dimensions:Object.fromEntries(DIMENSIONS.map((_,j)=>['d'+(j+1),{status:'pass',evidence:'Specific checked evidence'}])),findings:[]}]))}
+  assert.equal(normalizeResponse(response,targets).results.length,16)
+  const missing=structuredClone(response);delete missing.results.t16
+  assert.throws(()=>normalizeResponse(missing,targets),/wire target/)
+  const missingDimension=structuredClone(response);delete missingDimension.results.t1.dimensions.d7
+  assert.throws(()=>normalizeResponse(missingDimension,targets),/wire dimension/)
+  const missingLimit=structuredClone(response);missingLimit.limitations.humanReview=''
+  assert.throws(()=>normalizeResponse(missingLimit,targets),/wire limitations/)
+  const material=structuredClone(response);material.results.t1.dimensions.d1.status='material'
+  material.results.t1.findings.push({severity:'material',issueType:'scope',evidence:'Wrong requirement',recommendedCorrection:'Correct scope',affectedArtifact:targets[0],resolutionStatus:'open'})
+  assert.throws(()=>normalizeResponse(material,targets),/Inconsistent decision/)
+  material.decision='fail_hold'
+  assert.equal(normalizeResponse(material,targets).decision,'fail_hold')
+  const empty=structuredClone(response);empty.results.t1.dimensions.d1.evidence=' '
+  assert.throws(()=>normalizeResponse(empty,targets),/Invalid dimension evidence/)
 })

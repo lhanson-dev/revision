@@ -226,3 +226,43 @@ export function combineBatchVerdicts(reviews,batches,targets){
     results:checked.flatMap(r=>r.results),limitations:[...new Set(checked.flatMap(r=>r.limitations))]}
   return validateVerdict(combined,targets)
 }
+
+
+// Wire v2 requires every target and dimension as an explicit object property.
+// Short positional keys bind to the trusted target and dimension order.
+// Normalize only after exact key and content validation into the v1 receipt.
+const wireObject=properties=>({type:'object',additionalProperties:false,required:Object.keys(properties),properties})
+const wireString={type:'string'}
+const wireStatus={type:'string',enum:statuses}
+function wireKeys(prefix,count){return Array.from({length:count},(_,i)=>prefix+(i+1))}
+export function responseSchema(targets){
+  requireThat(unique(targets)&&targets.length>0&&targets.length<=MAX_BATCH_TARGETS,'Invalid wire target inventory')
+  const findings={type:'array',items:wireObject({
+    severity:{type:'string',enum:statuses.slice(1)},issueType:wireString,evidence:wireString,
+    recommendedCorrection:wireString,affectedArtifact:wireString,resolutionStatus:{type:'string',enum:['open']}
+  })}
+  const dimensions=wireObject(Object.fromEntries(wireKeys('d',DIMENSIONS.length).map((key,i)=>[key,
+    {...wireObject({status:wireStatus,evidence:wireString}),description:DIMENSIONS[i]}])))
+  const results=wireObject(Object.fromEntries(wireKeys('t',targets.length).map((key,i)=>[key,
+    {...wireObject({dimensions,findings}),description:targets[i]}])))
+  return wireObject({schemaVersion:{type:'integer',enum:[2]},decision:{type:'string',enum:['pass','fail_hold']},
+    limitations:wireObject({humanReview:wireString,learnerAcceptance:wireString}),results})
+}
+export function normalizeResponse(v,targets){
+  responseSchema(targets)
+  requireThat(exactKeys(v,['schemaVersion','decision','results','limitations'])&&v.schemaVersion===2,'Invalid wire response envelope')
+  const keys=wireKeys('t',targets.length),dims=wireKeys('d',DIMENSIONS.length)
+  requireThat(exactKeys(v.results,keys),'Missing or unexpected wire target')
+  requireThat(exactKeys(v.limitations,['humanReview','learnerAcceptance'])&&
+    Object.values(v.limitations).every(x=>typeof x==='string'&&x.trim()),'Missing wire limitations')
+  const results=keys.map((key,i)=>{
+    const r=v.results[key]
+    requireThat(exactKeys(r,['dimensions','findings'])&&exactKeys(r.dimensions,dims),'Missing wire dimension at '+key)
+    return {id:targets[i],dimensions:dims.map((d,j)=>{
+      requireThat(exactKeys(r.dimensions[d],['status','evidence']),'Invalid wire dimension at '+key+'/'+d)
+      return {dimension:DIMENSIONS[j],...r.dimensions[d]}
+    }),findings:r.findings}
+  })
+  return validateVerdict({schemaVersion:1,decision:v.decision,results,
+    limitations:['Human review: '+v.limitations.humanReview,'Learner acceptance: '+v.limitations.learnerAcceptance]},targets)
+}
