@@ -3,7 +3,7 @@
 // identifiers or automatic retry. Request IDs are fresh opaque review IDs, not learner IDs.
 import { packs } from './business-packs.mjs';
 import { buildMarkRequest } from './mark-first-answer.mjs';
-import { matchesSyntheticAnswer } from './synthetic-marker.mjs';
+import { matchesSyntheticAnswer, matchesSyntheticImprovement } from './synthetic-marker.mjs';
 
 export const OPENAI_MODEL='gpt-5.6-terra';
 export const isOpenAiMarkingModel=value=>typeof value==='string'&&
@@ -20,13 +20,13 @@ function instructionsFor(phase){
 }
 const reviewIdPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const fail=()=>Error('Synthetic marking provider unavailable');
-export function createOpenAiSyntheticMarker({apiKey, fetchImpl=globalThis.fetch}={}){
+export function createOpenAiSyntheticMarker({apiKey, fetchImpl=globalThis.fetch, improvementFirst}={}){
  if(typeof apiKey!=='string'||!apiKey.trim()||typeof fetchImpl!=='function')throw fail();
  let calls=0;
  const reviews=new Set();
  return {async assess(payload,phase){
   if(calls>=2||phase!==(calls===0?'primary':'challenge')||!reviewIdPattern.test(payload?.reviewId??'')||
-     reviews.has(payload.reviewId)||!matchesSyntheticAnswer(payload?.question?.id,payload?.answer))throw fail();
+     reviews.has(payload.reviewId)||!(improvementFirst===undefined?matchesSyntheticAnswer(payload?.question?.id,payload?.answer):matchesSyntheticImprovement(payload?.question?.id,improvementFirst,payload?.answer)))throw fail();
   const pack=packs.find(p=>p.id===payload.question.id);
   if(!pack)throw fail();
   // Rebuild from trusted packs, exact fixed synthetic answer, and opaque review ID.

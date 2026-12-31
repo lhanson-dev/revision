@@ -6,6 +6,7 @@ import { establishStudentExperience, completeStudentFirstUse } from '../../src/s
 import { addLearnerCourse } from '../../src/services/courses/learner-course-service'
 
 const enabled = process.env.REVISION_FI007_BROWSER_INTEGRATION === '1'
+const realImprovement = process.env.REVISION_FI007_BROWSER_OPENAI_IMPROVEMENT === '1'
 const realProvider = process.env.REVISION_FI007_BROWSER_OPENAI === '1'
 const url = process.env.SUPABASE_URL ?? ''
 const anon = process.env.SUPABASE_ANON_KEY ?? ''
@@ -20,7 +21,7 @@ const psql = (sql: string) => execFileSync('psql',['-X','-v','ON_ERROR_STOP=1','
 
 test('FI-007 isolated real learner route marks saved answer, recovers result and preserves outsider self-review', async ({page}) => {
   test.skip(!enabled, 'Isolated synthetic FI-007 browser integration only')
-  test.setTimeout(realProvider ? 240000 : 90000)
+  test.setTimeout(realProvider ? 360000 : 90000)
   if (realProvider && test.info().retry !== 0) throw Error('Paid provider test must never retry')
   if(url!=='http://127.0.0.1:54321'||!anon||!service)throw Error('Only local disposable database allowed')
   const auth={persistSession:false,autoRefreshToken:false}
@@ -116,7 +117,7 @@ test('FI-007 isolated real learner route marks saved answer, recovers result and
     await area.getByRole('combobox',{name:'Question'}).selectOption(questionId)
     await expect(area.getByText(markLabel)).toBeVisible({timeout:20000})
     expect(psql("select count(*) from fi007_private.first_answer_jobs where user_id='"+owner.id+"'")).toBe('1')
-    if (!realProvider) {
+    if (!realProvider || realImprovement) {
       const suffix = ' A trial should compare the two sites using the same demand period, so a fall in late orders is less likely to reflect seasonal demand rather than changed leadership.'
       const improved = essay + suffix
       const first = await invoke(owner.client,body)
@@ -126,9 +127,46 @@ test('FI-007 isolated real learner route marks saved answer, recovers result and
       await area.getByRole('button',{name:'Improve my answer'}).click()
       await area.getByRole('textbox',{name:'Your improved answer'}).fill(improved)
       await area.getByRole('button',{name:'Mark my improved answer'}).click()
-      await expect(area.getByText('Improved answer: 15 / 16 marks')).toBeVisible({timeout:20000})
+      await expect(area.getByText(realProvider ? /^Improved answer: \d+ \/ 16 marks$/ : 'Improved answer: 15 / 16 marks')).toBeVisible({timeout:realProvider ? 120000 : 20000})
       expect((await invoke(owner.client,body)).data).toEqual(first.data)
-      expect((await invoke(owner.client,{...body,action:'improvement_mark',answer:improved})).data).toMatchObject({status:'saved',answer:improved,assisted:true,result:{status:'marked',mark:15}})
+      const improvementSaved=(await invoke(owner.client,{...body,action:'improvement_mark',answer:improved})).data
+      expect(improvementSaved).toMatchObject({status:'saved',answer:improved,assisted:true,result:{status:'marked',maxMark:16}})
+      expect(Number.isInteger(improvementSaved.result.mark)).toBe(true)
+      expect(improvementSaved.result.mark).toBeGreaterThanOrEqual(0)
+      expect(improvementSaved.result.mark).toBeLessThanOrEqual(16)
+      if(!realProvider)expect(improvementSaved.result.mark).toBe(15)
+      if(realProvider)expect(psql("select (i.result->>'modelVersion' ~ '^gpt-5[.]6-terra(-[0-9]{4}-[0-9]{2}-[0-9]{2})?
+      expect(psql("select count(*) from fi007_private.improvement_jobs")).toBe('1')
+      const original=await owner.client.from('lf05_written_attempts').select('first_answer_text,revision').eq('question_id',questionId).single()
+      expect(original.data).toEqual({first_answer_text:essay,revision:a.revision})
+      await page.reload()
+      await expect(area.getByRole('heading',{name:'Practise an extended answer'})).toBeVisible()
+      await area.getByRole('combobox',{name:'Question'}).selectOption(questionId)
+      await expect(area.getByText('Improved answer: '+improvementSaved.result.mark+' / 16 marks')).toBeVisible({timeout:20000})
+      await expect(area.getByRole('textbox',{name:'Saved assisted answer'})).toHaveValue(improved)
+    }
+    await area.getByRole('button',{name:'Finish review and delete saved answer text'}).click()
+    await expect(area.getByText(/Your raw answer has been deleted/)).toBeVisible()
+    expect(psql("select count(*) from fi007_private.improvement_jobs")).toBe('0')
+    await expect(area.getByText(markLabel)).toHaveCount(0)
+    expect(psql("select count(*) from fi007_private.first_answer_jobs where user_id='"+owner.id+"'")).toBe('0')
+    expect((await invoke(owner.client,body)).data).toEqual({status:'unavailable'})
+    // An ordinary learner can still submit and read existing guidance, but cannot invoke the synthetic marker.
+    await page.context().clearCookies()
+    await page.evaluate(()=>{localStorage.clear();sessionStorage.clear()})
+    await signIn(outsider)
+    const ordinary=await openWriting()
+    await ordinary.getByRole('button',{name:'Start private written answer'}).click()
+    await ordinary.getByRole('textbox',{name:'Your independent answer'}).fill(essay)
+    await expect(ordinary.getByText('Last change confirmed saved')).toBeVisible()
+    await ordinary.getByRole('button',{name:'Submit first answer and unlock guidance'}).click()
+    await expect(ordinary.getByText(/Differentiate autocratic and democratic leadership/)).toBeVisible()
+    await expect(ordinary.getByRole('button',{name:'Mark my answer'})).toHaveCount(0)
+  }finally{
+    for(const id of ids)await admin.auth.admin.deleteUser(id)
+  }
+})
+ and jsonb_array_length(i.result->'requestIds')=2 and i.result->'requestIds'->>0 <> i.result->'requestIds'->>1 and not ((p.result->'requestIds') ? (i.result->'requestIds'->>0)) and not ((p.result->'requestIds') ? (i.result->'requestIds'->>1))) from fi007_private.improvement_jobs i join fi007_private.first_answer_jobs p on p.lease=i.parent_lease")).toBe('t')
       expect(psql("select count(*) from fi007_private.improvement_jobs")).toBe('1')
       const original=await owner.client.from('lf05_written_attempts').select('first_answer_text,revision').eq('question_id',questionId).single()
       expect(original.data).toEqual({first_answer_text:essay,revision:a.revision})

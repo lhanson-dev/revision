@@ -411,3 +411,7 @@ Restricted pilot decision required both learner-owner RLS **and explicit cohort 
 ### FI-007 assisted improvement (7 December 2026 candidate, not accepted)
 
 Owner: Engineering / QA. Existing LF-05 protected marking journey adds one immutable assisted child record only for a synthetic fixture. Required checks: service-only RPC denial, one concurrent claim, first answer/mark unchanged, recovered improvement, failure/expiry and parent scrub, no progress projection, ordinary learner no control, mobile/keyboard accessibility. Deterministic domain and authenticated browser tests included; exact-head database/browser CI pending; actual real-provider improvement and learner activation not covered. See FI-007 Protected Written Marking Implementation and #706.
+
+### FI-007 actual-provider assisted improvement candidate (19 December)
+
+Required: exact synthetic improvement allowlist, original-only command remains bounded, separate explicit paid command, distinct original/improved provider IDs, same parent model, no replay spend, no live evidence or learner activation. Mock transport and fixture CI plus separately authorised real browser run; pending assurance.
